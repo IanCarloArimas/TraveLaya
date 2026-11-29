@@ -389,6 +389,30 @@ const priceCap = () => {
   return top ? Math.ceil(top / 1000) * 1000 : 60000;
 };
 
+const PAY_METHODS = [['GCash', 'E-wallet'], ['Maya', 'E-wallet'], ['Credit/Debit Card', 'Card'], ['Bank Transfer', 'Direct bank transfer']];
+
+function renderPaymentDetails(b) {
+  if (!b.paymentMethod) return '<p class="info-note" style="margin:0 0 16px;font-size:14px;color:#475569">Choose a mode of payment above to see where to send your payment.</p>';
+  const info = paymentInfo[b.paymentMethod];
+  const amount = String(b.total).replace(/[^0-9.]/g, '');
+  const row = (label, value, copy) => `<div class="pay-row"><div><span>${label}</span><strong>${escapeHtml(value)}</strong></div>${copy ? `<button type="button" class="copy-btn" data-copy="${escapeHtml(copy)}" aria-label="Copy ${escapeHtml(label)}" onclick="copyText(this.dataset.copy, this)">Copy</button>` : ''}</div>`;
+  const qr = info && info.qr
+    ? `<div class="pay-qr"><img src="${escapeHtml(info.qr)}" alt="${escapeHtml(b.paymentMethod)} QR code for TraveLaya Tours" /></div>`
+    : `<div class="pay-qr" role="img" aria-label="QR code placeholder"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg><span style="margin-top:8px">QR code will appear here.<br>Use the number instead.</span></div>`;
+  const details = info
+    ? `<div class="pay-card">${qr}<div>
+        <h3 style="margin:0 0 6px;font-size:16px;color:#131c38">${escapeHtml(b.paymentMethod)} details</h3>
+        ${info.bank ? row('Bank', info.bank) : ''}
+        ${row('Account name', info.accountName)}
+        ${row(info.kind === 'bank' ? 'Account number' : 'Mobile number', info.number, info.number.replace(/\s/g, ''))}
+        ${row('Amount to send', b.total, amount)}
+        ${row('Payment note / reference', b.referenceId, b.referenceId)}
+      </div></div>
+      <ol class="pay-steps"><li>Open ${escapeHtml(b.paymentMethod)} and send exactly <strong>${escapeHtml(b.total)}</strong>${info.qr ? ' (scan the QR code or use the number)' : ''}.</li><li>Put <strong>${escapeHtml(b.referenceId)}</strong> in the note so we can match your payment.</li><li>Enter the transaction number from your receipt below and attach a screenshot.</li></ol>`
+    : `<div class="pay-card" style="grid-template-columns:1fr"><div><h3 style="margin:0 0 6px;font-size:16px;color:#131c38">Card payment</h3><p style="margin:0;font-size:14px;line-height:1.6;color:#4a5568">A secure payment link for <strong>${escapeHtml(b.total)}</strong> will be emailed to you. Use <strong>${escapeHtml(b.referenceId)}</strong> as your reference, then enter the confirmation number from your receipt below.</p></div></div>`;
+  return details;
+}
+
 export const views = {
   get home() { return `
     <section class="hero" id="hero-section">
@@ -667,31 +691,20 @@ export const views = {
     ${renderLoginModal()}
   `,
 
+  getPaymentDetails: (b) => renderPaymentDetails(b),
+
   getPaymentView: (b) => {
-    const info = paymentInfo[b.paymentMethod];
-    const amount = String(b.total).replace(/[^0-9.]/g, '');
-    const row = (label, value, copy) => `<div class="pay-row"><div><span>${label}</span><strong>${escapeHtml(value)}</strong></div>${copy ? `<button type="button" class="copy-btn" data-copy="${escapeHtml(copy)}" aria-label="Copy ${escapeHtml(label)}" onclick="copyText(this.dataset.copy, this)">Copy</button>` : ''}</div>`;
-    const qr = info && info.qr
-      ? `<div class="pay-qr"><img src="${escapeHtml(info.qr)}" alt="${escapeHtml(b.paymentMethod)} QR code for TraveLaya Tours" /></div>`
-      : `<div class="pay-qr" role="img" aria-label="QR code placeholder"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg><span style="margin-top:8px">QR code will appear here.<br>Use the number instead.</span></div>`;
-    const details = info
-      ? `<div class="pay-card">${qr}<div>
-          <h3 style="margin:0 0 6px;font-size:16px;color:#131c38">${escapeHtml(b.paymentMethod)} details</h3>
-          ${info.bank ? row('Bank', info.bank) : ''}
-          ${row('Account name', info.accountName)}
-          ${row(info.kind === 'bank' ? 'Account number' : 'Mobile number', info.number, info.number.replace(/\s/g, ''))}
-          ${row('Amount to send', b.total, amount)}
-          ${row('Payment note / reference', b.referenceId, b.referenceId)}
-        </div></div>
-        <ol class="pay-steps"><li>Open ${escapeHtml(b.paymentMethod)} and send exactly <strong>${escapeHtml(b.total)}</strong>${info.qr ? ' (scan the QR code or use the number)' : ''}.</li><li>Put <strong>${escapeHtml(b.referenceId)}</strong> in the note so we can match your payment.</li><li>Enter the transaction number from your receipt below and attach a screenshot.</li></ol>`
-      : `<div class="pay-card" style="grid-template-columns:1fr"><div><h3 style="margin:0 0 6px;font-size:16px;color:#131c38">Card payment</h3><p style="margin:0;font-size:14px;line-height:1.6;color:#4a5568">A secure payment link for <strong>${escapeHtml(b.total)}</strong> will be emailed to you. Use <strong>${escapeHtml(b.referenceId)}</strong> as your reference, then enter the confirmation number from your receipt below.</p></div></div>`;
     return `
       <div class="main-container">
         <div class="page-header"><h1>Payment</h1><p class="subtitle">Booking <strong>${escapeHtml(b.referenceId)}</strong> | ${escapeHtml(b.destination)}</p></div>
         ${renderStepper(3)}
         <div class="reservation-box">
-          <h2>Pay via ${escapeHtml(b.paymentMethod)}</h2>
-          ${details}
+          <div class="pay-total"><span>Amount to pay</span><strong>${escapeHtml(b.total)}</strong></div>
+          <fieldset class="pay-methods" id="pay-methods">
+            <legend>Mode of payment</legend>
+            ${PAY_METHODS.map(([m, hint]) => `<label class="pay-method${b.paymentMethod === m ? ' selected' : ''}"><input type="radio" name="pay-method" value="${escapeHtml(m)}" ${b.paymentMethod === m ? 'checked' : ''} onchange="selectPaymentMethod(this.value)" /><span><strong>${escapeHtml(m)}</strong><small>${escapeHtml(hint)}</small></span></label>`).join('')}
+          </fieldset>
+          <div id="pay-details" aria-live="polite">${renderPaymentDetails(b)}</div>
           <div class="form-group"><label for="payment-txn-ref">Transaction / Reference Number</label>
             <input type="text" id="payment-txn-ref" placeholder="e.g. 1234 567 890" style="width:100%;padding:12px;border:1px solid #cbd5e0;border-radius:8px;font-size:14px;box-sizing:border-box" /></div>
           <div class="form-group"><label for="payment-proof">Receipt screenshot (required)</label>
@@ -1057,19 +1070,10 @@ export const views = {
             </div>
           </div>
 
-          <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+          <div class="form-row" style="display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 20px;">
             <div class="form-group" style="margin-bottom: 0;">
               <label for="guest-contact">Contact Number</label>
               ${renderPhoneField('guest-contact')}
-            </div>
-            <div class="form-group" style="margin-bottom: 0;">
-              <label for="payment-method">Mode of Payment</label>
-              <select id="payment-method" style="width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 14px; background: #fff; cursor: pointer; box-sizing: border-box;">
-                <option value="GCash">GCash</option>
-                <option value="Maya">Maya</option>
-                <option value="Credit/Debit Card">Credit/Debit Card</option>
-                <option value="Bank Transfer">Direct Bank Transfer</option>
-              </select>
             </div>
           </div>
 

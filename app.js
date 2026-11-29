@@ -65,6 +65,7 @@ window.withdrawDateChange = withdrawDateChange;
 window.resolveDateChange = resolveDateChange;
 window.payBooking = payBooking;
 window.submitPaymentProof = submitPaymentProof;
+window.selectPaymentMethod = selectPaymentMethod;
 window.toggleFavorite = toggleFavorite;
 window.setAdminFilter = setAdminFilter;
 window.closeReview = closeReview;
@@ -817,6 +818,17 @@ function fileToDataUrl(file) {
   });
 }
 
+function selectPaymentMethod(method) {
+  const f = ownBooking(activePaymentRef);
+  if (!f || !['GCash', 'Maya', 'Credit/Debit Card', 'Bank Transfer'].includes(method)) return;
+  f.b.paymentMethod = method;
+  persist();
+  const box = document.getElementById('pay-details');
+  if (box) box.innerHTML = views.getPaymentDetails(f.b);
+  document.querySelectorAll('.pay-method').forEach(l => l.classList.toggle('selected', l.querySelector('input').value === method));
+  clearAllErrors(document.getElementById('app-content'));
+}
+
 let submittingProof = false;
 async function submitPaymentProof() {
   if (submittingProof) return;
@@ -831,6 +843,7 @@ async function submitPaymentProofInner() {
   if (!f) return;
   clearAllErrors(document.getElementById('app-content'));
   if (failFields([
+    !f.b.paymentMethod ? ['pay-methods', 'Choose a mode of payment.'] : null,
     !txn || txn.length < 6 ? ['payment-txn-ref', 'Enter the transaction/reference number from your payment (at least 6 characters).'] : null,
     !file || !file.type.startsWith('image/') ? ['payment-proof', 'Attach a screenshot or photo of your payment receipt.'] : file.size > 10 * 1024 * 1024 ? ['payment-proof', 'That image is too large. Choose one under 10 MB.'] : null
   ])) return;
@@ -869,13 +882,13 @@ function showReview(d) {
   const m = document.getElementById('review-modal');
   if (!m) return;
   const guests = `${d.adults} adult(s)` + (d.children ? `, ${d.children} child(ren)` : '');
-  const rows = [['Destination', d.destination], ['Package', d.packageType], ['Travel date', d.date], ['Pickup', `${d.pickupPoint} at ${d.pickupTime}`], ['Guests', guests], ['Add-ons', d.addons.join(', ') || 'None'], ['Promo', d.promo || 'None'], ['Guest', `${d.name} (${d.contact})`], ['Payment method', d.paymentMethod]];
+  const rows = [['Destination', d.destination], ['Package', d.packageType], ['Travel date', d.date], ['Pickup', `${d.pickupPoint} at ${d.pickupTime}`], ['Guests', guests], ['Add-ons', d.addons.join(', ') || 'None'], ['Promo', d.promo || 'None'], ['Guest', `${d.name} (${d.contact})`]];
   m.innerHTML = `<div style="background:#fff;border-radius:16px;padding:28px;max-width:460px;width:100%;max-height:90vh;overflow:auto">
     <div style="font-size:12px;font-weight:700;color:#c0293f">STEP 2 OF 3</div>
     <h2 style="margin:4px 0 14px;color:#131c38">Review your booking</h2>
     <div style="font-size:13px;line-height:1.9;color:#1b263b">${rows.map(([k, v]) => `<div><strong>${k}:</strong> ${escapeHtml(v)}</div>`).join('')}</div>
     <div style="display:flex;justify-content:space-between;border-top:1px solid #e2e8f0;margin-top:14px;padding-top:12px"><span style="font-weight:700">Estimated Total</span><strong style="font-size:20px;color:#c0293f">${escapeHtml(d.total)}</strong></div>
-    <div class="action-buttons"><button class="btn btn-cancel" onclick="closeReview()">Back to edit</button><button class="btn btn-continue" onclick="handleBookingSubmit(true)">Confirm &amp; Pay</button></div></div>`;
+    <div class="action-buttons"><button class="btn btn-cancel" onclick="closeReview()">Back to edit</button><button class="btn btn-continue" onclick="handleBookingSubmit(true)">Confirm &amp; Continue to Payment</button></div></div>`;
   m.style.display = 'flex';
   enterModal(m);
 }
@@ -1504,7 +1517,6 @@ function handleBookingSubmit(confirmed = false) {
   const lastName = document.getElementById('guest-lastname')?.value.trim();
   const phone = readPhone('guest-contact');
   const contact = formatPhone(phone);
-  const paymentMethod = document.getElementById('payment-method')?.value;
   const pickupPoint = document.getElementById('pickup-point')?.value || '';
   const pickupTime = document.getElementById('pickup-time')?.value || '';
   const dateInput = document.getElementById('booking-date');
@@ -1579,7 +1591,7 @@ function handleBookingSubmit(confirmed = false) {
     childAges,
     addons,
     promo: appliedPromoName ? `${appliedPromoName} (${Math.round(appliedPromoDiscount * 100)}% off)` : '',
-    paymentMethod,
+    paymentMethod: '',
     total: totalDisplay,
     packageType: selectedPlace.id === 'bataan-3d2n' ? `Package ${selectedBataanPackage}` : (selectedPlace.itinerary2D1N && selectedPlace.itinerary3D2N ? (selectedItinerary === '3D2N' ? '3D 2N Package' : '2D 1N Package') : (selectedPlace.packageType === 'Day Trip' ? 'Day Trip Package' : 'Full Stay Getaway')),
     status: 'Pending Payment Confirmation'
