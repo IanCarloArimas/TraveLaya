@@ -959,10 +959,20 @@ export const views = {
               </div>
               <p style="font-size: 10px; color: #718096; text-align: center; margin-top: 8px;">Rates based on min. 10 participants.</p>
             ` : `
-              <div class="package-pillar-card" style="background: #fff; padding: 16px 18px; border-radius: 12px; border: 1px solid #cbd5e0;">
-                <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 6px;">STANDARD PACKAGE</h4>
-                <p style="margin: 0; color: #c0293f; font-size: 26px; font-weight: 800; line-height: 1.2;">${escapeHtml(selectedPlace.price)} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>
-                <p style="margin: 6px 0 0; font-size: 12px; color: #64748b;">Per adult. Children 3-11 pay 50%; infants 0-2 are free.</p>
+              <div class="package-pillar-card" style="background: #fff; padding: 14px; border-radius: 12px; border: 2px solid #e0415a;">
+                <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">STANDARD PACKAGE</h4>
+                <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">Adult rate</p>
+                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">${escapeHtml(selectedPlace.price)} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>
+              </div>
+              <div class="package-pillar-card" style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0;">
+                <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">CHILD (3-11 YRS)</h4>
+                <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">50% off the adult rate</p>
+                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">${Number(selectedPlace.numericPrice) ? pesoFmt(Math.round(Number(selectedPlace.numericPrice) * 0.5)) : '50%'} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>
+              </div>
+              <div class="package-pillar-card" style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0;">
+                <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">INFANT (0-2 YRS)</h4>
+                <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">Travels free with an adult</p>
+                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">Free</p>
               </div>
             `}
           </div>
