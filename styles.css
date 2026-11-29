@@ -942,6 +942,6 @@ header.navbar { position: relative; }
 .price-range input[type="range"]:focus-visible::-moz-range-thumb { outline: 3px solid #131c38; outline-offset: 2px; }
 
 .detail-packages { margin-top: 32px; }
-.pkg-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; align-items: start; }
+.pkg-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; align-items: start; }
 .pkg-layout > * { margin: 0 !important; }
 .pkg-layout > p { grid-column: 1 / -1; order: 10; text-align: left !important; }

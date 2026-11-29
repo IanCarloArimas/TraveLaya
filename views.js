@@ -965,17 +965,6 @@ export const views = {
                 <p style="margin: 6px 0 0; font-size: 12px; color: #64748b;">Per adult. Children 3-11 pay 50%; infants 0-2 are free.</p>
               </div>
             `}
-
-            ${selectedPlace.addons && selectedPlace.addons.length ? `
-              <div class="addons-sidebar-card" style="background: #fff; padding: 16px; border-radius: 12px; border: 1px solid #cbd5e0; margin-top: 16px;">
-                <h4 style="color: #131c38; font-size: 14px; margin: 0 0 4px 0;">OPTIONAL ADD-ONS</h4>
-                <p style="font-size: 11px; color: #64748b; margin: 0 0 8px 0;">Choose these on the booking form.</p>
-                ${selectedPlace.addons.map(a => `
-                  <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #1b263b; padding: 8px 0; border-top: 1px solid #edf2f7;">
-                    <span>${escapeHtml(a.name)}</span>
-                    <strong style="color: #c0293f; white-space: nowrap;">+₱${a.price.toLocaleString()}</strong>
-                  </div>`).join('')}
-              </div>` : ''}
           </div>
         </section>
 
