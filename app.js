@@ -1,6 +1,6 @@
 import { allPlacesData, topPlaces, domesticPlaces, blogsData, heroImages, bataanPackagePrices } from './data.js';
 import * as cloud from './cloud.js';
-import { views, escapeHtml, renderPlaceRow, renderFilterableCard, renderFooter, renderItineraryColumns, renderCompareTable, faqs, holdExpired } from './views.js';
+import { views, escapeHtml, renderPlaceRow, renderFilterableCard, renderFooter, renderItineraryColumns, renderCompareTable, faqs, holdExpired, holdInner } from './views.js';
 import { initChatbot } from './chatbot.js';
 
 let selectedPlace = allPlacesData['bataan-3d2n'];
@@ -1832,3 +1832,17 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('focusin', e => { const m = openDialogEl(); if (m && !m.contains(e.target)) (focusables(m)[0] || m).focus(); });
   bootstrap().then(routeFromHash);
 });
+
+// Live payment-window countdown: refreshes every second, and reloads once when a window ends so the slots are released.
+const expiredHandled = new Set();
+setInterval(() => {
+  document.querySelectorAll('.hold-note').forEach(el => {
+    const f = findBooking(el.dataset.ref);
+    if (!f) return;
+    el.innerHTML = holdInner(f.b, el.dataset.big === '1');
+    if (holdExpired(f.b) && !expiredHandled.has(el.dataset.ref)) {
+      expiredHandled.add(el.dataset.ref);
+      navigateTo(currentPageKey === 'payment' ? 'myBookings' : currentPageKey);
+    }
+  });
+}, 1000);

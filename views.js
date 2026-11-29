@@ -393,7 +393,7 @@ export const HOLD_MINUTES = 5; // keep in sync with booking_hold() in slot-holds
 const HOLD_LABEL = HOLD_MINUTES >= 60 && HOLD_MINUTES % 60 === 0 ? `${HOLD_MINUTES / 60}-hour` : `${HOLD_MINUTES}-minute`;
 export const holdEndsAt = b => (b && String(b.status).startsWith('Pending') && b.createdAt) ? new Date(b.createdAt).getTime() + HOLD_MINUTES * 6e4 : 0;
 export const holdExpired = b => { const t = holdEndsAt(b); return !!t && t <= Date.now(); };
-function holdNote(b, big) {
+export function holdInner(b, big) {
   const end = holdEndsAt(b);
   if (!end) return b && b.autoCancelled ? `<p style="font-size:12px;margin:4px 0 0;color:#4a5568">Cancelled automatically: payment was not sent within the ${HOLD_LABEL} window, so the slots were released.</p>` : '';
   const ms = end - Date.now();
@@ -401,6 +401,11 @@ function holdNote(b, big) {
   const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4), sec = Math.floor(ms % 6e4 / 1e3);
   const left = h ? `${h}h ${m}m` : `${m}m ${String(sec).padStart(2, '0')}s`;
   return `<p style="font-size:${big ? 14 : 12}px;margin:6px 0 0;color:${ms < Math.min(36e5 * 3, HOLD_MINUTES * 6e4 / 2) ? '#92400e' : '#4a5568'};font-weight:600">Your slots are held for ${left} more (until ${new Date(end).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })}). Send your payment before then or the booking is cancelled automatically.</p>`;
+}
+
+export function holdNote(b, big) {
+  const inner = holdInner(b, big);
+  return inner ? `<div class="hold-note" data-ref="${escapeHtml(b.referenceId)}" data-big="${big ? 1 : 0}">${inner}</div>` : '';
 }
 
 const PAY_METHODS = [['GCash', 'E-wallet'], ['Maya', 'E-wallet'], ['Credit/Debit Card', 'Card'], ['Bank Transfer', 'Direct bank transfer']];
