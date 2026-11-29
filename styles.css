@@ -866,7 +866,7 @@ header.navbar { position: relative; }
   .card-thumbnail { width: 100%; min-height: 160px; }
   .left-arrow { left: -6px; } .right-arrow { right: -6px; }
   .detail-container { padding: 16px; }
-  .detail-banner-slideshow { height: 220px !important; }
+  .detail-banner-slideshow { height: 280px !important; }
   .detail-bottom-bar { text-align: center; }
   .action-buttons { flex-wrap: wrap; }
 }

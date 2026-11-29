@@ -935,7 +935,7 @@ export const views = {
       <div class="main-container wide detail-container">
         <button class="back-btn" onclick="navigateTo('places')">← Back to Destinations</button>
 
-        <div class="detail-banner-slideshow" style="position: relative; width: 100%; height: 360px; border-radius: 16px; overflow: hidden; margin-bottom: 24px; background: #131c38;">
+        <div class="detail-banner-slideshow" style="position: relative; width: 100%; height: clamp(320px, 46vw, 580px); border-radius: 16px; overflow: hidden; margin-bottom: 24px; background: #131c38;">
           ${bannerImages.map((img, index) => `
             <div class="detail-slide ${index === 0 ? 'active' : ''}" style="position: absolute; inset: 0; background-size: cover; background-position: center; background-image: url('${escapeHtml(img)}'); opacity:${index === 0 ? '1' : '0'}; transition: opacity 1s ease-in-out;"></div>
           `).join('')}
