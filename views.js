@@ -1077,17 +1077,6 @@ export const views = {
             </div>
           </div>
 
-          <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
-            <div class="form-group" style="margin-bottom: 0;">
-              <label for="pickup-point">Pickup Point</label>
-              <select id="pickup-point" style="width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 14px; background: #fff; cursor: pointer; box-sizing: border-box;"><option value="">Select pickup point</option>${pickupPoints.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}</select>
-            </div>
-            <div class="form-group" style="margin-bottom: 0;">
-              <label for="pickup-time">Departure Time</label>
-              <select id="pickup-time" style="width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 14px; background: #fff; cursor: pointer; box-sizing: border-box;"><option value="">Select time</option>${departureTimesFor(selectedPlace).map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('')}</select>
-            </div>
-          </div>
-
           <div class="date-guests">
           <div class="form-group">
             <label for="booking-date">Select Travel Date</label>
@@ -1130,6 +1119,17 @@ export const views = {
             </div>
           </div>
 
+          </div>
+
+          <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="pickup-point">Pickup Point</label>
+              <select id="pickup-point" style="width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 14px; background: #fff; cursor: pointer; box-sizing: border-box;"><option value="">Select pickup point</option>${pickupPoints.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}</select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="pickup-time">Departure Time</label>
+              <select id="pickup-time" style="width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 14px; background: #fff; cursor: pointer; box-sizing: border-box;"><option value="">Select time</option>${departureTimesFor(selectedPlace).map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('')}</select>
+            </div>
           </div>
 
           <div class="form-group" style="margin-top: 20px;">

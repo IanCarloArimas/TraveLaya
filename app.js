@@ -17,6 +17,7 @@ let currentUserEmail = null;
 let isAdmin = false;
 let pendingPage = null;
 let activePaymentRef = null;
+let chosenPayMethod = '';
 let adminFilter = 'All';
 let favorites = [];
 let placeEdits = {};
@@ -800,6 +801,7 @@ function resolveDateChange(email, ref, approve) {
 function payBooking(ref) {
   if (!ownBooking(ref)) return;
   activePaymentRef = ref;
+  chosenPayMethod = '';
   navigateTo('payment');
 }
 
@@ -821,10 +823,9 @@ function fileToDataUrl(file) {
 function selectPaymentMethod(method) {
   const f = ownBooking(activePaymentRef);
   if (!f || !['GCash', 'Maya', 'Credit/Debit Card', 'Bank Transfer'].includes(method)) return;
-  f.b.paymentMethod = method;
-  persist();
+  chosenPayMethod = method; // kept in the browser only; saved once when the payment details are submitted
   const box = document.getElementById('pay-details');
-  if (box) box.innerHTML = views.getPaymentDetails(f.b);
+  if (box) box.innerHTML = views.getPaymentDetails({ ...f.b, paymentMethod: method });
   document.querySelectorAll('.pay-method').forEach(l => l.classList.toggle('selected', l.querySelector('input').value === method));
   clearAllErrors(document.getElementById('app-content'));
 }
@@ -843,7 +844,7 @@ async function submitPaymentProofInner() {
   if (!f) return;
   clearAllErrors(document.getElementById('app-content'));
   if (failFields([
-    !f.b.paymentMethod ? ['pay-methods', 'Choose a mode of payment.'] : null,
+    !(chosenPayMethod || f.b.paymentMethod) ? ['pay-methods', 'Choose a mode of payment.'] : null,
     !txn || txn.length < 6 ? ['payment-txn-ref', 'Enter the transaction/reference number from your payment (at least 6 characters).'] : null,
     !file || !file.type.startsWith('image/') ? ['payment-proof', 'Attach a screenshot or photo of your payment receipt.'] : file.size > 10 * 1024 * 1024 ? ['payment-proof', 'That image is too large. Choose one under 10 MB.'] : null
   ])) return;
@@ -856,6 +857,7 @@ async function submitPaymentProofInner() {
   const g = ownBooking(ref);
   if (!g) return;
   g.b.paymentProof = path;
+  g.b.paymentMethod = chosenPayMethod || g.b.paymentMethod;
   g.b.paymentRef = txn;
   g.b.status = 'Payment Submitted – Awaiting Verification';
   toast('Thank you! Your payment details were submitted. We will verify them shortly.');
@@ -1206,7 +1208,7 @@ function navigateTo(pageKey, opts = {}) {
   } else if (pageKey === 'payment') {
     const f = findBooking(activePaymentRef);
     if (!f) { navigateTo('myBookings'); return; }
-    content = views.getPaymentView(f.b);
+    content = views.getPaymentView(chosenPayMethod ? { ...f.b, paymentMethod: chosenPayMethod } : f.b);
   } else {
     content = views[pageKey];
   }
@@ -1611,6 +1613,7 @@ function handleBookingSubmit(confirmed = false) {
   }
 
   activePaymentRef = referenceId;
+  chosenPayMethod = '';
   navigateTo('payment');
 }
 
@@ -1719,7 +1722,7 @@ function renderBookingCalendar() {
     if (blocked.includes(ds)) cells += `<button type="button" disabled title="Unavailable" aria-label="${ds}, unavailable" style="${base}background:#131c38;color:#fff;text-decoration:line-through;cursor:not-allowed">${d}</button>`;
     else if (ds < today) cells += `<button type="button" disabled style="${base}background:#f1f5f9;color:#cbd5e0;cursor:not-allowed">${d}</button>`;
     else if (left <= 0) cells += `<button type="button" disabled title="Fully booked" aria-label="${ds}, fully booked" style="${base}background:#131c38;color:#fff;cursor:not-allowed;line-height:1.1;font-size:12px">${d}<span style="display:block;font-size:8px;font-weight:700;letter-spacing:.3px">FULL</span></button>`;
-    else cells += `<button type="button" data-date="${ds}" ${left <= 5 ? `title="${left} slot${left === 1 ? '' : 's'} left" aria-label="${ds}, ${left} slot${left === 1 ? '' : 's'} left"` : ''} style="${base}cursor:pointer;line-height:1.1;background:${input.value === ds ? '#e0415a' : '#f8fafc'};color:${input.value === ds ? '#fff' : '#1b263b'}">${d}${left <= 5 ? `<span style="display:block;font-size:8px;font-weight:700">${left} left</span>` : ''}</button>`;
+    else { const low = left <= 5, on = input.value === ds; cells += `<button type="button" data-date="${ds}" title="${left} slot${left === 1 ? '' : 's'} left" aria-label="${ds}, ${left} slot${left === 1 ? '' : 's'} left" style="${base}cursor:pointer;line-height:1.15;background:${on ? '#e0415a' : '#f8fafc'};color:${on ? '#fff' : '#1b263b'}">${d}<span style="display:block;font-size:10px;font-weight:700;color:${on ? '#fff' : low ? '#92400e' : '#475569'}">${left} left</span></button>`; }
   }
   const nav = 'background:#fff;border:1px solid #cbd5e0;border-radius:6px;width:32px;height:32px;cursor:pointer;font-weight:bold';
   box.innerHTML = `<div style="border:1px solid #e2e8f0;border-radius:12px;padding:14px;background:#fff;max-width:340px">
@@ -1731,8 +1734,9 @@ function renderBookingCalendar() {
     <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">${cells}</div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#64748b;margin-top:10px">
       <span><b style="display:inline-block;width:10px;height:10px;background:#131c38;border-radius:2px"></b> Unavailable / full</span>
-      <span><b style="display:inline-block;width:10px;height:10px;background:#e0415a;border-radius:2px"></b> Selected</span></div>
-    <div style="font-size:12px;margin-top:8px;color:#1b263b">${input.value ? 'Selected: <strong>' + input.value + '</strong>' : 'Pick an available date'}</div></div>`;
+      <span><b style="display:inline-block;width:10px;height:10px;background:#e0415a;border-radius:2px"></b> Selected</span>
+      <span>Number under a date = slots left</span></div>
+    <div style="font-size:12px;margin-top:8px;color:#1b263b">${input.value ? 'Selected: <strong>' + input.value + '</strong> (' + Math.max(0, cap - (taken[input.value] || 0)) + ' slots left)' : 'Pick an available date'}</div></div>`;
   box.onclick = e => {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
