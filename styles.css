@@ -538,7 +538,7 @@ nav.navbar-nav, .nav-links {
 
 .detail-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 30px;
   margin-top: 20px;
 }
@@ -940,3 +940,8 @@ header.navbar { position: relative; }
 .price-range input[type="range"]::-moz-range-thumb { pointer-events: auto; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid var(--primary); box-shadow: 0 1px 4px rgba(19, 28, 56, .3); cursor: pointer; }
 .price-range input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 3px solid #131c38; outline-offset: 2px; }
 .price-range input[type="range"]:focus-visible::-moz-range-thumb { outline: 3px solid #131c38; outline-offset: 2px; }
+
+.detail-packages { margin-top: 32px; }
+.pkg-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; align-items: start; }
+.pkg-layout > * { margin: 0 !important; }
+.pkg-layout > p { grid-column: 1 / -1; order: 10; text-align: left !important; }

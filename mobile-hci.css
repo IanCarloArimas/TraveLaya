@@ -189,3 +189,7 @@ button:active, [role="button"]:active { transform: scale(.98); }
   .main-container.wide, .main-container.detail-container.wide { max-width: 1320px; }
   .footer-content, .footer-bottom { max-width: 1320px; }
 }
+
+@media (pointer: coarse), (max-width: 640px) {
+  .detail-container .detail-bottom-bar { margin-bottom: 0; border-radius: 0; }
+}

@@ -933,9 +933,11 @@ export const views = {
               </div>
             </div>
           </div>
+        </div>
 
-          <div class="detail-packages-sidebar">
-            <h3 style="font-size: 18px; font-weight: 800; color: #131c38; margin-bottom: 16px; text-align: center;">Tour Packages</h3>
+        <section class="detail-packages" aria-labelledby="detail-packages-title">
+          <h3 id="detail-packages-title" style="font-size: 18px; font-weight: 800; color: #131c38; margin: 0 0 16px;">Tour Packages</h3>
+          <div class="pkg-layout">
             
             ${isBataan ? `
               <div class="package-pillar-card" id="sidebar-card-a" style="background: #fff; padding: 14px; border-radius: 12px; border: 2px solid #e0415a; margin-bottom: 12px; cursor: pointer;" onclick="switchBataanPackage('A')">
@@ -957,9 +959,10 @@ export const views = {
               </div>
               <p style="font-size: 10px; color: #718096; text-align: center; margin-top: 8px;">Rates based on min. 10 participants.</p>
             ` : `
-              <div class="package-pillar-card" style="background: #fff; padding: 16px; border-radius: 12px; border: 2px solid #e0415a; margin-bottom: 16px;">
-                <h4 class="pillar-title" style="color: #131c38; margin-bottom: 6px;">STANDARD PACKAGE</h4>
-                <div class="pillar-price-badge" style="background: #e0415a; color:#fff; text-align: center; padding: 6px; border-radius: 6px; font-weight: 700;">${escapeHtml(selectedPlace.price)} / Pax</div>
+              <div class="package-pillar-card" style="background: #fff; padding: 16px 18px; border-radius: 12px; border: 1px solid #cbd5e0;">
+                <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 6px;">STANDARD PACKAGE</h4>
+                <p style="margin: 0; color: #c0293f; font-size: 26px; font-weight: 800; line-height: 1.2;">${escapeHtml(selectedPlace.price)} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>
+                <p style="margin: 6px 0 0; font-size: 12px; color: #64748b;">Per adult. Children 3-11 pay 50%; infants 0-2 are free.</p>
               </div>
             `}
 
@@ -974,13 +977,13 @@ export const views = {
                   </div>`).join('')}
               </div>` : ''}
           </div>
-        </div>
-
-        ${renderPlaceReviews(selectedPlace, placeReviews)}
+        </section>
 
         <div class="detail-bottom-bar">
           <button class="book-now-main-btn" onclick="navigateTo('booking')">Book Now</button>
         </div>
+
+        ${renderPlaceReviews(selectedPlace, placeReviews)}
       </div>
       ${renderLoginModal()}
     `;
