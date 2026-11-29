@@ -383,6 +383,12 @@ const renderMoreBlogs = blog => {
   </section>`;
 };
 
+const pesoFmt = n => '\u20B1' + Number(n).toLocaleString('en-PH');
+const priceCap = () => {
+  const top = Math.max(0, ...Object.values(allPlacesData).map(p => Number(p.numericPrice) || 0));
+  return top ? Math.ceil(top / 1000) * 1000 : 60000;
+};
+
 export const views = {
   get home() { return `
     <section class="hero" id="hero-section">
@@ -399,10 +405,10 @@ export const views = {
     <section class="places-section" id="filter-section">
       <div class="section-header" style="margin-bottom: 20px;">
         <h2>Explore & Filter Destinations</h2>
-        <p class="subtitle">Find your exact getaway matching your preferred category, discount, and budget.</p>
+        <p class="subtitle">Find your exact getaway matching your preferred category, location, and budget.</p>
       </div>
 
-      <div class="filter-bar" style="display: grid; grid-template-columns: 2fr 2fr 2.5fr 1fr 1fr auto; gap: 12px; align-items: center; background: #f8fafc; padding: 14px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
+      <div class="filter-bar" style="display: grid; grid-template-columns: 2fr 2fr 3.5fr auto; gap: 12px; align-items: center; background: #f8fafc; padding: 14px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
         <div>
           <label style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; display: block; margin-bottom: 4px;">Category</label>
           <select id="filter-category" aria-label="Category" onchange="applyFilters()" style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e0; background: #fff; font-size: 12px; color: #1b263b;">
@@ -422,22 +428,16 @@ export const views = {
           </select>
         </div>
 
-        <div>
+        <div role="group" aria-labelledby="price-range-title">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <label style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b;">Min Discount</label>
-            <span id="discount-val-label" style="font-size: 11px; font-weight: 700; color: #c0293f;">Any</span>
+            <span id="price-range-title" style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b;">Price Range</span>
+            <span id="price-val-label" style="font-size: 11px; font-weight: 700; color: #c0293f;">${pesoFmt(0)} - ${pesoFmt(priceCap())}</span>
           </div>
-          <input type="range" id="filter-discount" aria-label="Minimum discount" min="0" max="50" step="5" value="0" oninput="applyFilters()" style="width: 100%; accent-color: #e0415a; cursor: pointer;" />
-        </div>
-
-        <div>
-          <label style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; display: block; margin-bottom: 4px;">Min Price</label>
-          <input type="number" id="filter-min-price" inputmode="numeric" aria-label="Minimum price" value="0" min="0" oninput="applyFilters()" style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e0; background: #fff; font-size: 12px;" />
-        </div>
-
-        <div>
-          <label style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; display: block; margin-bottom: 4px;">Max Price</label>
-          <input type="number" id="filter-max-price" inputmode="numeric" aria-label="Maximum price" value="60000" min="0" oninput="applyFilters()" style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e0; background: #fff; font-size: 12px;" />
+          <div class="price-range" id="price-range" style="--lo: 0; --hi: 1;">
+            <div class="price-track"></div><div class="price-fill"></div>
+            <input type="range" id="filter-min-price" aria-label="Minimum price" min="0" max="${priceCap()}" step="500" value="0" oninput="applyFilters(event)" />
+            <input type="range" id="filter-max-price" aria-label="Maximum price" min="0" max="${priceCap()}" step="500" value="${priceCap()}" oninput="applyFilters(event)" />
+          </div>
         </div>
 
         <div style="padding-top: 14px;">
@@ -1123,6 +1123,7 @@ export const views = {
               </div>
             </div>
           </div>
+
           </div>
 
           <div class="form-group" style="margin-top: 20px;">

@@ -1246,11 +1246,9 @@ function approveBooking(userEmail, referenceId) {
   }
 }
 
-function applyFilters() {
+function applyFilters(e) {
   const categoryEl = document.getElementById('filter-category');
   const locationEl = document.getElementById('filter-location');
-  const discountEl = document.getElementById('filter-discount');
-  const discountLabel = document.getElementById('discount-val-label');
   const minPriceEl = document.getElementById('filter-min-price');
   const maxPriceEl = document.getElementById('filter-max-price');
   const container = document.getElementById('filtered-results-container');
@@ -1259,22 +1257,29 @@ function applyFilters() {
 
   const category = categoryEl ? categoryEl.value : '';
   const locationQuery = locationEl ? locationEl.value.toLowerCase() : '';
-  const minDiscount = discountEl ? parseInt(discountEl.value, 10) || 0 : 0;
-  const minPrice = minPriceEl ? parseFloat(minPriceEl.value) || 0 : 0;
-  const maxPrice = maxPriceEl && maxPriceEl.value !== '' ? parseFloat(maxPriceEl.value) : Infinity;
+  if (minPriceEl && maxPriceEl && Number(minPriceEl.value) > Number(maxPriceEl.value)) {
+    if (e && e.target === minPriceEl) minPriceEl.value = maxPriceEl.value;
+    else maxPriceEl.value = minPriceEl.value;
+  }
+  const minPrice = minPriceEl ? Number(minPriceEl.value) || 0 : 0;
+  const maxPrice = maxPriceEl ? Number(maxPriceEl.value) : Infinity;
 
-  if (discountLabel) {
-    discountLabel.textContent = minDiscount === 0 ? 'Any' : `${minDiscount}%+ off`;
+  const rangeEl = document.getElementById('price-range');
+  const priceLabel = document.getElementById('price-val-label');
+  if (rangeEl && minPriceEl && maxPriceEl) {
+    const cap = Number(maxPriceEl.max) || 1;
+    rangeEl.style.setProperty('--lo', minPrice / cap);
+    rangeEl.style.setProperty('--hi', maxPrice / cap);
+    if (priceLabel) priceLabel.textContent = `\u20B1${minPrice.toLocaleString('en-PH')} - \u20B1${maxPrice.toLocaleString('en-PH')}`;
   }
 
   const allPlaces = Object.values(allPlacesData);
   const filtered = allPlaces.filter(p => {
     const matchesCategory = !category || p.category === category;
     const matchesLocation = !locationQuery || p.location.toLowerCase().includes(locationQuery);
-    const matchesDiscount = (Number(p.discount) || 0) >= minDiscount;
     const matchesPrice = p.numericPrice >= minPrice && p.numericPrice <= maxPrice;
 
-    return matchesCategory && matchesLocation && matchesDiscount && matchesPrice;
+    return matchesCategory && matchesLocation && matchesPrice;
   });
 
   container.innerHTML = filtered.length > 0
@@ -1287,15 +1292,13 @@ function applyFilters() {
 function resetFilters() {
   const categoryEl = document.getElementById('filter-category');
   const locationEl = document.getElementById('filter-location');
-  const discountEl = document.getElementById('filter-discount');
   const minPriceEl = document.getElementById('filter-min-price');
   const maxPriceEl = document.getElementById('filter-max-price');
 
   if (categoryEl) categoryEl.value = '';
   if (locationEl) locationEl.value = '';
-  if (discountEl) discountEl.value = 0;
   if (minPriceEl) minPriceEl.value = 0;
-  if (maxPriceEl) maxPriceEl.value = 60000;
+  if (maxPriceEl) maxPriceEl.value = maxPriceEl.max;
 
   applyFilters();
 }
