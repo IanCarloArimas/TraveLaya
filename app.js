@@ -769,7 +769,7 @@ function modifyBookingDate(ref) {
     <div class="action-buttons"><button class="btn btn-cancel" onclick="closeModal()">Cancel</button><button class="btn btn-continue" data-ref="${escapeHtml(ref)}" onclick="submitDateChange(this.dataset.ref)">Send request</button></div>`);
   calPlaceId = placeIdOf(f.b) || null;
   calExclude = ref;
-  calMin = getLocalDateString(new Date(Date.now() + 2 * 864e5));
+  calMin = manilaDate(2);
   calMonth = null;
   renderBookingCalendar();
 }
@@ -1549,6 +1549,9 @@ function updateBookingTotal(effectiveBasePrice = basePackagePriceForUpdate()) {
   }
 }
 
+// Today (plus offsetDays) as YYYY-MM-DD in Philippine time, the same clock the database uses for its date rules.
+const manilaDate = (offsetDays = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date(Date.now() + offsetDays * 864e5));
+
 function getLocalDateString(date = new Date()) {
   const pad = n => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -1593,7 +1596,7 @@ async function handleBookingSubmit(confirmed = false) {
   }
 
   const travelDate = dateInput.value;
-  if (travelDate < getLocalDateString(new Date(Date.now() + 2 * 864e5))) {
+  if (travelDate < manilaDate(2)) {
     failFields([['booking-date', 'Choose a travel date at least 2 days from today.']]);
     return;
   }
@@ -1764,7 +1767,7 @@ function renderBookingCalendar() {
   const blocked = blockedDates[calPlaceId || selectedPlace.id] || [];
   const cap = capacityOf(calPlaceId || selectedPlace.id);
   const taken = takenByDate(calPlaceId || selectedPlace.id, calExclude);
-  const today = calMin || getLocalDateString(new Date(Date.now() + 2 * 864e5));
+  const today = calMin || manilaDate(2);
   const pad = n => String(n).padStart(2, '0');
   const atCurrentMonth = y === now.getFullYear() && m === now.getMonth();
   const monthName = calMonth.toLocaleString('en-US', { month: 'long', year: 'numeric' });

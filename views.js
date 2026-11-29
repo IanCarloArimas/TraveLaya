@@ -401,7 +401,7 @@ export const filterBookings = (list, mode = 'All') => list.filter(b => mode === 
 export function sortBookings(list, mode = 'booked') {
   const booked = b => stamp(b.createdAt);
   if (mode === 'travel') {
-    const today = new Date().toISOString().slice(0, 10);
+    const n = new Date(), today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
     // upcoming trips first (soonest to latest), then past trips (most recent first)
     return [...list].sort((a, b) => {
       const ua = String(a.date) >= today, ub = String(b.date) >= today;
@@ -799,7 +799,7 @@ export const views = {
               const cancelled = b.status === 'Cancelled';
               const completed = !!b.completed;
               const reviewed = reviews.some(r => r.ref === b.referenceId);
-              const t0 = new Date(); t0.setHours(0, 0, 0, 0); const daysLeft = Math.round((new Date(b.date + 'T00:00:00') - t0) / 864e5);
+              const manilaToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date()); const daysLeft = Math.round((new Date(b.date + 'T00:00:00Z') - new Date(manilaToday + 'T00:00:00Z')) / 864e5);
               const canChange = !cancelled && !completed && daysLeft >= 2;
               const btn = (label, fn, bg) => `<button data-ref="${escapeHtml(b.referenceId)}" onclick="${fn}(this.dataset.ref)" style="${bg === 'ghost' ? 'background:#fff;color:#131c38;border:1.5px solid #c0293f' : 'background:#e0415a;color:#fff;border:1.5px solid #e0415a'};padding:5px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;margin:8px 6px 0 0">${label}</button>`;
               const actions = cancelled ? '' : `<div>${b.changeNote ? `<p style="font-size:12px;color:#4a5568;margin:8px 0 0">${escapeHtml(b.changeNote)}</p>` : ''}${approved ? btn('View voucher', 'showVoucher', '#e0415a') : ''}${completed ? (reviewed ? '<small style="color:#22543d;font-weight:600;margin:8px 6px 0 0;display:inline-block">★ You reviewed this trip</small>' : btn('Write a review', 'openReviewForm', '#e0415a')) : ''}${String(b.status).startsWith('Pending') ? btn('Pay now', 'payBooking', '#e0415a') : ''}${canChange ? (b.changeRequest ? `<small style="color:#b7791f;margin-right:6px">⏳ Date change to <strong>${escapeHtml(b.changeRequest.date)}</strong> awaiting admin approval.</small>` + btn('Withdraw request', 'withdrawDateChange', 'ghost') : btn('Request date change', 'modifyBookingDate', '#e0415a')) + btn('Cancel booking', 'cancelBooking', 'ghost') : (completed ? '' : '<small style="color:#a0aec0">Changes closed (within 48 hours of travel)</small>')}</div>`;
