@@ -35,7 +35,7 @@ export async function fetchPublic() {
     sb.from('place_edits').select('place_id, data'),
     sb.from('deleted_places').select('place_id'),
     sb.from('reviews').select('*').order('created_at', { ascending: true }),
-    sb.rpc('booking_usage')
+    sb.rpc('booking_usage_public')
   ]);
   return {
     blocked: check(bd), placeEdits: check(pe), deleted: check(dp).map(r => r.place_id),

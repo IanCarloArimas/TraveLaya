@@ -35,11 +35,11 @@ const EXTRA = [
   ['How do I book a trip?',
     'Open a trip from Places and press Book Now. Pick your travel date, guests, pickup point and departure time, then review and confirm. You need to be logged in. After you confirm, pay with your booking reference so we can approve it.',
     [{ label: 'Browse trips', type: 'page', value: 'places' }],
-    /\b(how|steps?)\b.*\b(book|reserve)\b|\b(book|reserve)\b.*\b(a|my|the) (trip|tour|slot)\b/],
+    /^(?!.*\b(change|modify|reschedul\w*|cancel\w*|refund|different|another|new date|move)\b)(?:.*\b(how|steps?)\b.*\b(book|reserve)\b|.*\b(book|reserve)\b.*\b(a|my|the) (trip|tour|slot)\b)/],
   ['Do I need an account?',
     'Yes. You can browse trips without one, but you need to log in or register before you book, so we can keep your bookings and payments in My Bookings.',
     [{ label: 'Open My Bookings', type: 'page', value: 'myBookings' }],
-    /\b(account|register|sign ?up|log ?in)\b/],
+    /\b(need|have to|must|create|make|open)\b.*\b(account|register|log ?in|sign ?up)\b|\b(register|sign ?up)\b/],
 ];
 
 const CHIPS = ['How do I book a trip?', 'How do I pay?', 'Cancel or change a booking', 'Trips under \u20B13,000', 'Contact us'];

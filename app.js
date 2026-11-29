@@ -643,10 +643,9 @@ function capacityOf(placeId) {
 }
 function takenByDate(placeId, excludeRef) {
   const map = {};
-  const local = new Set();
-  sampleAccounts.forEach(u => (u.bookings || []).forEach(b => local.add(b.referenceId)));
   usage.forEach(r => {
-    if (local.has(r.reference_id) || r.reference_id === excludeRef || r.place_id !== placeId) return;
+    // the signed-in user's own bookings (and, for admins, every booking) are counted from the local list below
+    if (isAdmin || r.mine || r.place_id !== placeId) return;
     map[r.travel_date] = (map[r.travel_date] || 0) + (Number(r.guests) || 0);
   });
   sampleAccounts.forEach(u => (u.bookings || []).forEach(b => {

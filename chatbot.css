@@ -4,7 +4,7 @@
   position: fixed; right: 16px; bottom: 16px; z-index: 950;
   display: inline-flex; align-items: center; gap: 8px;
   padding: 0 18px; min-height: 48px; border: 0; border-radius: 24px;
-  background: var(--primary); color: #fff; font: 600 14px/1 inherit; font-family: inherit;
+  background: var(--primary); color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1;
   box-shadow: 0 6px 20px rgba(19, 28, 56, .28); cursor: pointer;
 }
 .tl-fab:hover { background: var(--primary-dark); }
@@ -44,17 +44,17 @@
 .tl-price { font-size: 13px; font-weight: 700; color: #a82a3f; }
 
 .tl-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.tl-link { background: none; border: 1px solid var(--primary-dark); color: var(--primary-dark); border-radius: 16px; padding: 4px 12px; min-height: 32px; font: 600 12px/1 inherit; font-family: inherit; cursor: pointer; }
+.tl-link { background: none; border: 1px solid var(--primary-dark); color: var(--primary-dark); border-radius: 16px; padding: 4px 12px; min-height: 32px; font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1; cursor: pointer; }
 .tl-link:hover { background: var(--primary-dark); color: #fff; }
 
 .tl-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-top: 1px solid #e2e8f0; background: #fff; }
 .tl-chips[hidden] { display: none; }
-.tl-chip { flex: 0 1 auto; background: #fff; border: 1px solid #cbd5e0; color: #1b263b; border-radius: 16px; padding: 6px 12px; min-height: 32px; font: 500 12px/1 inherit; font-family: inherit; cursor: pointer; }
+.tl-chip { flex: 0 1 auto; background: #fff; border: 1px solid #cbd5e0; color: #1b263b; border-radius: 16px; padding: 6px 12px; min-height: 32px; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 1; cursor: pointer; }
 .tl-chip:hover { border-color: var(--primary-dark); color: var(--primary-dark); }
 
 .tl-form { display: flex; gap: 8px; padding: 10px 12px 12px; background: #fff; border-top: 1px solid #e2e8f0; }
-.tl-form input { flex: 1 1 auto; min-width: 0; padding: 10px 12px; border: 1px solid #cbd5e0; border-radius: 10px; font: 14px inherit; font-family: inherit; }
-.tl-send { flex: 0 0 auto; padding: 0 16px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; font: 600 14px/1 inherit; font-family: inherit; cursor: pointer; }
+.tl-form input { flex: 1 1 auto; min-width: 0; padding: 10px 12px; border: 1px solid #cbd5e0; border-radius: 10px; font-family: inherit; font-size: 14px; }
+.tl-send { flex: 0 0 auto; padding: 0 16px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; }
 .tl-send:hover { background: var(--primary-dark); }
 
 @media (max-width: 640px) {
