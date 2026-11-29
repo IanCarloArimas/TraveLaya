@@ -389,6 +389,20 @@ const priceCap = () => {
   return top ? Math.ceil(top / 1000) * 1000 : 60000;
 };
 
+export const HOLD_MINUTES = 5; // keep in sync with booking_hold() in slot-holds-and-capacity.sql
+const HOLD_LABEL = HOLD_MINUTES >= 60 && HOLD_MINUTES % 60 === 0 ? `${HOLD_MINUTES / 60}-hour` : `${HOLD_MINUTES}-minute`;
+export const holdEndsAt = b => (b && String(b.status).startsWith('Pending') && b.createdAt) ? new Date(b.createdAt).getTime() + HOLD_MINUTES * 6e4 : 0;
+export const holdExpired = b => { const t = holdEndsAt(b); return !!t && t <= Date.now(); };
+function holdNote(b, big) {
+  const end = holdEndsAt(b);
+  if (!end) return b && b.autoCancelled ? `<p style="font-size:12px;margin:4px 0 0;color:#4a5568">Cancelled automatically: payment was not sent within the ${HOLD_LABEL} window, so the slots were released.</p>` : '';
+  const ms = end - Date.now();
+  if (ms <= 0) return `<p style="font-size:${big ? 14 : 12}px;margin:6px 0 0;color:#c0293f;font-weight:600">The ${HOLD_LABEL} payment window has ended. This booking will be cancelled and its slots released.</p>`;
+  const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4), sec = Math.floor(ms % 6e4 / 1e3);
+  const left = h ? `${h}h ${m}m` : `${m}m ${String(sec).padStart(2, '0')}s`;
+  return `<p style="font-size:${big ? 14 : 12}px;margin:6px 0 0;color:${ms < Math.min(36e5 * 3, HOLD_MINUTES * 6e4 / 2) ? '#92400e' : '#4a5568'};font-weight:600">Your slots are held for ${left} more (until ${new Date(end).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })}). Send your payment before then or the booking is cancelled automatically.</p>`;
+}
+
 const PAY_METHODS = [['GCash', 'E-wallet'], ['Maya', 'E-wallet'], ['Credit/Debit Card', 'Card'], ['Bank Transfer', 'Direct bank transfer']];
 
 function renderPaymentDetails(b) {
@@ -699,6 +713,7 @@ export const views = {
         <div class="page-header"><h1>Payment</h1><p class="subtitle">Booking <strong>${escapeHtml(b.referenceId)}</strong> | ${escapeHtml(b.destination)}</p></div>
         ${renderStepper(3)}
         <div class="reservation-box">
+          ${holdNote(b, true)}
           <div class="pay-total"><span>Amount to pay</span><strong>${escapeHtml(b.total)}</strong></div>
           <fieldset class="pay-methods" id="pay-methods">
             <legend>Mode of payment</legend>
@@ -755,7 +770,7 @@ export const views = {
                   <p style="font-size: 13px; color: #64748b; margin: 0;">Package: <strong>${escapeHtml(b.packageType)}</strong> | Travel Date: <strong>${escapeHtml(b.date)}</strong></p>
                   <p style="font-size: 13px; color: #64748b; margin: 4px 0 0 0;">Guests: <strong>${guests}</strong>${extras ? ' | ' + extras : ''}</p>
                   ${b.pickupPoint ? `<p style="font-size: 13px; color: #64748b; margin: 4px 0 0 0;">Pickup: <strong>${escapeHtml(b.pickupPoint)}</strong> at <strong>${escapeHtml(b.pickupTime)}</strong></p>` : ''}
-                  <p style="font-size: 12px; font-weight: 700; margin: 6px 0 0 0; color: ${approved ? '#22543d' : '#b7791f'};">${approved ? '✓' : cancelled ? '✕' : '⏳'} ${escapeHtml(completed ? 'Completed' : b.status)}</p>${b.refund ? `<p style="font-size: 12px; font-weight: 600; margin: 4px 0 0 0; color: ${b.refund.status === 'Refunded' ? '#22543d' : b.refund.status === 'Declined' ? '#c0293f' : '#b7791f'};">${b.refund.status === 'Refunded' ? '✓ Refund of ₱' + Number(b.refund.amount).toLocaleString() + ' has been sent' : b.refund.status === 'Declined' ? '✕ No refund applies because we could not find your payment. Please contact us if you think this is a mistake.' : b.refund.verified === false ? '⏳ Refund request received. We are checking your payment first. If it was received, ₱' + Number(b.refund.amount).toLocaleString() + ' will be sent to you.' : '⏳ Refund of ₱' + Number(b.refund.amount).toLocaleString() + ' is being processed by our team'}</p>` : ''}${renderTimeline(b)}${actions}
+                  <p style="font-size: 12px; font-weight: 700; margin: 6px 0 0 0; color: ${approved ? '#22543d' : '#b7791f'};">${approved ? '✓' : cancelled ? '✕' : '⏳'} ${escapeHtml(completed ? 'Completed' : b.status)}</p>${holdNote(b)}${b.refund ? `<p style="font-size: 12px; font-weight: 600; margin: 4px 0 0 0; color: ${b.refund.status === 'Refunded' ? '#22543d' : b.refund.status === 'Declined' ? '#c0293f' : '#b7791f'};">${b.refund.status === 'Refunded' ? '✓ Refund of ₱' + Number(b.refund.amount).toLocaleString() + ' has been sent' : b.refund.status === 'Declined' ? '✕ No refund applies because we could not find your payment. Please contact us if you think this is a mistake.' : b.refund.verified === false ? '⏳ Refund request received. We are checking your payment first. If it was received, ₱' + Number(b.refund.amount).toLocaleString() + ' will be sent to you.' : '⏳ Refund of ₱' + Number(b.refund.amount).toLocaleString() + ' is being processed by our team'}</p>` : ''}${renderTimeline(b)}${actions}
                 </div>
                 <div style="text-align: right;">
                   <span style="font-size: 12px; color: #718096; display: block;">${approved ? 'Total Paid' : cancelled ? 'Cancelled' : 'Total Amount Due'}</span>

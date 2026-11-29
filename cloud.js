@@ -29,6 +29,7 @@ const rowToBooking = r => {
 
 // ---------- loading ----------
 export async function fetchPublic() {
+  await sb.rpc('expire_stale_bookings'); // releases slots held by unpaid bookings past their payment window (errors ignored)
   const [bd, pe, dp, rv, us] = await Promise.all([
     sb.from('blocked_dates').select('place_id, blocked_on'),
     sb.from('place_edits').select('place_id, data'),

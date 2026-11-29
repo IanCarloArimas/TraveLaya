@@ -1,6 +1,6 @@
 import { allPlacesData, topPlaces, domesticPlaces, blogsData, heroImages, bataanPackagePrices } from './data.js';
 import * as cloud from './cloud.js';
-import { views, escapeHtml, renderPlaceRow, renderFilterableCard, renderFooter, renderItineraryColumns, renderCompareTable, faqs } from './views.js';
+import { views, escapeHtml, renderPlaceRow, renderFilterableCard, renderFooter, renderItineraryColumns, renderCompareTable, faqs, holdExpired } from './views.js';
 import { initChatbot } from './chatbot.js';
 
 let selectedPlace = allPlacesData['bataan-3d2n'];
@@ -113,8 +113,9 @@ async function runSync() {
   } catch (e) {
     console.error(e);
     syncAgain = false;
-    toast(`Could not save your changes: ${e.message || 'unknown error'}. Reloading the latest data.`, 'warn');
-    try { await loadAll(); navigateTo(currentPageKey, { fresh: true }); } catch (e2) { console.error(e2); }
+    const noSlots = /slots? left|fully booked/i.test(e.message || '');
+    toast(noSlots ? e.message : `Could not save your changes: ${e.message || 'unknown error'}. Reloading the latest data.`, 'warn');
+    try { await loadAll(); navigateTo(noSlots ? 'booking' : currentPageKey, { fresh: true }); } catch (e2) { console.error(e2); }
   } finally { syncing = false; }
 }
 async function flush() { syncAgain = true; if (!syncing) syncPromise = runSync(); await syncPromise; }
@@ -629,7 +630,7 @@ function takenByDate(placeId, excludeRef) {
     map[r.travel_date] = (map[r.travel_date] || 0) + (Number(r.guests) || 0);
   });
   sampleAccounts.forEach(u => (u.bookings || []).forEach(b => {
-    if (b.status === 'Cancelled' || b.referenceId === excludeRef || placeIdOf(b) !== placeId) return;
+    if (b.status === 'Cancelled' || holdExpired(b) || b.referenceId === excludeRef || placeIdOf(b) !== placeId) return;
     map[b.date] = (map[b.date] || 0) + (Number(b.adults) || 0) + (Number(b.children) || 0);
   }));
   return map;
@@ -842,6 +843,7 @@ async function submitPaymentProofInner() {
   const txn = document.getElementById('payment-txn-ref')?.value.trim();
   const file = document.getElementById('payment-proof')?.files[0];
   if (!f) return;
+  if (holdExpired(f.b)) { toast('The payment window for this booking has ended, so it is being cancelled. Please book again.', 'warn'); navigateTo('myBookings', { fresh: false }); return; }
   clearAllErrors(document.getElementById('app-content'));
   if (failFields([
     !(chosenPayMethod || f.b.paymentMethod) ? ['pay-methods', 'Choose a mode of payment.'] : null,
@@ -1513,7 +1515,9 @@ function getLocalDateString(date = new Date()) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-function handleBookingSubmit(confirmed = false) {
+let submittingBooking = false;
+async function handleBookingSubmit(confirmed = false) {
+  if (submittingBooking) return;
   if (confirmed) closeReview();
   const firstName = document.getElementById('guest-firstname')?.value.trim();
   const lastName = document.getElementById('guest-lastname')?.value.trim();
@@ -1600,6 +1604,13 @@ function handleBookingSubmit(confirmed = false) {
   };
 
   if (!confirmed) { showReview(newBooking); return; }
+  submittingBooking = true;
+  try {
+    await confirmBookingNow(newBooking, referenceId);
+  } finally { submittingBooking = false; }
+}
+
+async function confirmBookingNow(newBooking, referenceId) {
 
   const activeUser = sampleAccounts.find(acc => acc.email.toLowerCase() === currentUserEmail.toLowerCase());
 
@@ -1614,6 +1625,10 @@ function handleBookingSubmit(confirmed = false) {
 
   activePaymentRef = referenceId;
   chosenPayMethod = '';
+  if (cloud.configured) {
+    await flush(); // the database checks the slots again here; if they just ran out, the booking is removed and the page returns to Booking
+    if (!findBooking(referenceId)) return;
+  }
   navigateTo('payment');
 }
 
