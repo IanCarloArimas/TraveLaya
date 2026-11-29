@@ -19,6 +19,8 @@ let pendingPage = null;
 let activePaymentRef = null;
 let chosenPayMethod = '';
 let adminFilter = 'All';
+let adminSort = 'booked';
+let myBookingsSort = 'booked';
 let favorites = [];
 let placeEdits = {};
 let deletedPlaces = [];
@@ -69,6 +71,8 @@ window.submitPaymentProof = submitPaymentProof;
 window.selectPaymentMethod = selectPaymentMethod;
 window.toggleFavorite = toggleFavorite;
 window.setAdminFilter = setAdminFilter;
+window.setAdminSort = setAdminSort;
+window.setMyBookingsSort = setMyBookingsSort;
 window.closeReview = closeReview;
 window.closeModal = closeModal;
 window.submitDateChange = submitDateChange;
@@ -872,6 +876,16 @@ function toggleFavorite(id) {
   document.getElementById('sort-select')?.dispatchEvent(new Event('change'));
 }
 
+function setAdminSort(value) {
+  adminSort = value;
+  navigateTo('admin', { fresh: true });
+}
+
+function setMyBookingsSort(value) {
+  myBookingsSort = value;
+  navigateTo('myBookings', { fresh: true });
+}
+
 function setAdminFilter(value) {
   adminFilter = value;
   navigateTo('admin', { fresh: true });
@@ -1199,9 +1213,9 @@ function navigateTo(pageKey, opts = {}) {
   } else if (pageKey === 'myBookings') {
     const activeUser = sampleAccounts.find(acc => acc.email.toLowerCase() === currentUserEmail?.toLowerCase());
     const myBookingsList = activeUser ? activeUser.bookings : [];
-    content = views.getMyBookingsView(myBookingsList, reviews, inquiries.filter(i => currentUser && i.userId === currentUser.id));
+    content = views.getMyBookingsView(myBookingsList, reviews, inquiries.filter(i => currentUser && i.userId === currentUser.id), myBookingsSort);
   } else if (pageKey === 'admin') {
-    content = views.getAdminView(sampleAccounts, blockedDates, adminFilter, adminCalMonth, inquiries);
+    content = views.getAdminView(sampleAccounts, blockedDates, adminFilter, adminCalMonth, inquiries, adminSort);
   } else if (pageKey === 'inquiry') {
     const me = sampleAccounts.find(u => u.email.toLowerCase() === (currentUserEmail || '').toLowerCase());
     content = views.getInquiryView(Object.values(allPlacesData), me ? { name: me.name, email: me.email } : {});
@@ -1761,6 +1775,8 @@ function renderBookingCalendar() {
 }
 
 function attachBookingListeners() {
+  const emailBox = document.getElementById('guest-email');
+  if (emailBox) emailBox.value = currentUserEmail || '';
   calMonth = null;
   calPlaceId = null;
   calMin = null;

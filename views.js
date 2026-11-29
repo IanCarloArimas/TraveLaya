@@ -391,6 +391,29 @@ const priceCap = () => {
 
 export const HOLD_MINUTES = 5; // keep in sync with booking_hold() in slot-holds-and-capacity.sql
 const HOLD_LABEL = HOLD_MINUTES >= 60 && HOLD_MINUTES % 60 === 0 ? `${HOLD_MINUTES / 60}-hour` : `${HOLD_MINUTES}-minute`;
+// ---------- sorting for My Bookings and the admin list ----------
+const isPendingB = b => /^(Pending|Payment)/.test(String(b.status));
+const isWaitingRefund = b => !!(b.refund && b.refund.status === 'Pending');
+const stamp = v => { const t = new Date(v).getTime(); return isNaN(t) ? 0 : t; };
+export const BOOKING_SORTS = [['booked', 'Date booked (newest)'], ['travel', 'Travel date (soonest)'], ['pending', 'Pending first'], ['cancelled', 'Cancelled first'], ['refund', 'Waiting for refund first']];
+export function sortBookings(list, mode = 'booked') {
+  const booked = b => stamp(b.createdAt);
+  if (mode === 'travel') {
+    const today = new Date().toISOString().slice(0, 10);
+    // upcoming trips first (soonest to latest), then past trips (most recent first)
+    return [...list].sort((a, b) => {
+      const ua = String(a.date) >= today, ub = String(b.date) >= today;
+      if (ua !== ub) return ua ? -1 : 1;
+      const d = String(a.date).localeCompare(String(b.date));
+      return (ua ? d : -d) || booked(b) - booked(a);
+    });
+  }
+  const first = { pending: isPendingB, cancelled: b => b.status === 'Cancelled', refund: isWaitingRefund }[mode];
+  return [...list].sort((a, b) => (first ? (first(b) - first(a)) : 0) || booked(b) - booked(a));
+}
+const sortSelect = (fn, value) => `<label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#334155">Sort by
+  <select onchange="${fn}(this.value)" aria-label="Sort bookings" style="padding:8px 12px;border:1px solid #cbd5e0;border-radius:8px;font:inherit;font-weight:500">${BOOKING_SORTS.map(([v, l]) => `<option value="${v}" ${v === value ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+
 export const holdEndsAt = b => (b && String(b.status).startsWith('Pending') && b.createdAt) ? new Date(b.createdAt).getTime() + HOLD_MINUTES * 6e4 : 0;
 export const holdExpired = b => { const t = holdEndsAt(b); return !!t && t <= Date.now(); };
 export function holdInner(b, big) {
@@ -739,7 +762,7 @@ export const views = {
     `;
   },
 
-  getMyBookingsView: (bookings, reviews = [], myInquiries = []) => {
+  getMyBookingsView: (bookings, reviews = [], myInquiries = [], sortMode = 'booked') => {
     return `
       <div class="main-container wide">
         <div class="page-header">
@@ -752,8 +775,9 @@ export const views = {
             <button onclick="navigateTo('places')" style="background: #e0415a; color:#fff; border: none; padding: 10px 24px; border-radius: 8px; font-weight: 600; cursor: pointer;">Explore Destinations</button>
           </div>
         ` : `
-          <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 20px;">
-            ${bookings.map(b => {
+          ${bookings.length > 1 ? `<div style="margin-top:16px;display:flex;justify-content:flex-end">${sortSelect('setMyBookingsSort', sortMode)}</div>` : ''}
+          <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 12px;">
+            ${sortBookings(bookings, sortMode).map(b => {
               const guests = `${b.adults} adult${Number(b.adults) === 1 ? '' : 's'}` + (Number(b.children) > 0 ? `, ${b.children} child${Number(b.children) === 1 ? '' : 'ren'}` : '');
               const extras = [
                 (b.addons && b.addons.length) ? `Add-ons: <strong>${b.addons.map(escapeHtml).join(', ')}</strong>` : '',
@@ -792,7 +816,7 @@ export const views = {
     `;
   },
 
-  getAdminView: (accounts, blockedDates = {}, statusFilter = 'All', calMonth = new Date(), inquiries = []) => {
+  getAdminView: (accounts, blockedDates = {}, statusFilter = 'All', calMonth = new Date(), inquiries = [], sortMode = 'booked') => {
     const allBookings = [];
     accounts.forEach(acc => {
       if (acc.bookings && acc.bookings.length > 0) {
@@ -863,10 +887,10 @@ export const views = {
         <div style="background: #fff; border-radius: 16px; padding: 24px; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.04); margin-top: 20px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px"><h3 style="font-size:18px;font-weight:700;color:#131c38;margin:0">Customer Bookings (${shown.length})</h3>
             <button type="button" class="btn btn-cancel" onclick="exportBookingsCsv()">Export all (CSV)</button>
-            <select onchange="setAdminFilter(this.value)" style="padding:8px 12px;border:1px solid #cbd5e0;border-radius:8px">${[['All', 'All statuses'], ['Waiting', 'Awaiting payment'], ['Approved', 'Approved'], ['Refunds', 'Refunds to process'], ['Cancelled', 'Cancelled']].map(([v, l]) => `<option value="${v}" ${v === statusFilter ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+            <select onchange="setAdminFilter(this.value)" style="padding:8px 12px;border:1px solid #cbd5e0;border-radius:8px">${[['All', 'All statuses'], ['Waiting', 'Awaiting payment'], ['Approved', 'Approved'], ['Refunds', 'Refunds to process'], ['Cancelled', 'Cancelled']].map(([v, l]) => `<option value="${v}" ${v === statusFilter ? 'selected' : ''}>${l}</option>`).join('')}</select>${sortSelect('setAdminSort', sortMode)}</div>
           ${allBookings.length === 0 ? `<p style="color: #64748b; font-size: 14px; text-align: center; padding: 30px;">No bookings found yet.</p>` : `
             <div style="display: flex; flex-direction: column; gap: 16px;">
-              ${shown.map(b => `
+              ${sortBookings(shown, sortMode).map(b => `
                 <div style="background: #f8fafc; border: 1px solid #cbd5e0; border-radius: 12px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
                   <div>
                     <span style="background: #131c38; color: #fff; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 4px;">${escapeHtml(b.referenceId)}</span>
@@ -1090,10 +1114,15 @@ export const views = {
             </div>
           </div>
 
-          <div class="form-row" style="display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 20px;">
+          <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
             <div class="form-group" style="margin-bottom: 0;">
               <label for="guest-contact">Contact Number</label>
               ${renderPhoneField('guest-contact')}
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="guest-email">Email (from your account)</label>
+              <input type="email" id="guest-email" readonly autocomplete="email" aria-describedby="guest-email-hint" style="width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 14px; box-sizing: border-box; background: #f1f5f9; color: #475569;" />
+              <small id="guest-email-hint" style="display:block;margin-top:4px;font-size:12px;color:#475569">Your booking updates are sent here.</small>
             </div>
           </div>
 
