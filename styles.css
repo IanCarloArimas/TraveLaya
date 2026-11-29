@@ -587,14 +587,14 @@ nav.navbar-nav, .nav-links {
 }
 
 .landmark-img {
-  height: 90px;
+  height: 200px;
   background-size: cover;
   background-position: center;
   margin-bottom: 8px;
 }
 
 .landmark-card span {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   color: #2d3748;
 }
@@ -862,6 +862,8 @@ header.navbar { position: relative; }
   .places-section, .reviews-section { padding: 20px 16px; margin: 20px 12px; }
   .reviews-grid, .blogs-grid, .footer-content, .form-row, .itinerary-grid, .filter-bar { grid-template-columns: 1fr !important; }
   .landmarks-grid { grid-template-columns: 1fr 1fr; }
+  .landmark-img { height: 130px; }
+  .landmark-card span { font-size: 13px; }
   .place-row-card { flex-direction: column; }
   .card-thumbnail { width: 100%; min-height: 160px; }
   .left-arrow { left: -6px; } .right-arrow { right: -6px; }
