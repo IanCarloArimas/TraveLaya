@@ -21,6 +21,7 @@ let chosenPayMethod = '';
 let adminFilter = 'All';
 let adminSort = 'booked';
 let myBookingsSort = 'booked';
+let myBookingsFilter = 'All';
 let favorites = [];
 let placeEdits = {};
 let deletedPlaces = [];
@@ -73,6 +74,7 @@ window.toggleFavorite = toggleFavorite;
 window.setAdminFilter = setAdminFilter;
 window.setAdminSort = setAdminSort;
 window.setMyBookingsSort = setMyBookingsSort;
+window.setMyBookingsFilter = setMyBookingsFilter;
 window.closeReview = closeReview;
 window.closeModal = closeModal;
 window.submitDateChange = submitDateChange;
@@ -881,6 +883,11 @@ function setAdminSort(value) {
   navigateTo('admin', { fresh: true });
 }
 
+function setMyBookingsFilter(value) {
+  myBookingsFilter = value;
+  navigateTo('myBookings', { fresh: true });
+}
+
 function setMyBookingsSort(value) {
   myBookingsSort = value;
   navigateTo('myBookings', { fresh: true });
@@ -1213,7 +1220,7 @@ function navigateTo(pageKey, opts = {}) {
   } else if (pageKey === 'myBookings') {
     const activeUser = sampleAccounts.find(acc => acc.email.toLowerCase() === currentUserEmail?.toLowerCase());
     const myBookingsList = activeUser ? activeUser.bookings : [];
-    content = views.getMyBookingsView(myBookingsList, reviews, inquiries.filter(i => currentUser && i.userId === currentUser.id), myBookingsSort);
+    content = views.getMyBookingsView(myBookingsList, reviews, inquiries.filter(i => currentUser && i.userId === currentUser.id), myBookingsSort, myBookingsFilter);
   } else if (pageKey === 'admin') {
     content = views.getAdminView(sampleAccounts, blockedDates, adminFilter, adminCalMonth, inquiries, adminSort);
   } else if (pageKey === 'inquiry') {

@@ -395,7 +395,9 @@ const HOLD_LABEL = HOLD_MINUTES >= 60 && HOLD_MINUTES % 60 === 0 ? `${HOLD_MINUT
 const isPendingB = b => /^(Pending|Payment)/.test(String(b.status));
 const isWaitingRefund = b => !!(b.refund && b.refund.status === 'Pending');
 const stamp = v => { const t = new Date(v).getTime(); return isNaN(t) ? 0 : t; };
-export const BOOKING_SORTS = [['booked', 'Date booked (newest)'], ['travel', 'Travel date (soonest)'], ['pending', 'Pending first'], ['cancelled', 'Cancelled first'], ['refund', 'Waiting for refund first']];
+export const BOOKING_SORTS = [['booked', 'Date booked (newest)'], ['travel', 'Travel date (soonest)']];
+export const BOOKING_FILTERS = [['All', 'All bookings'], ['Pending', 'Pending'], ['Approved', 'Approved'], ['Cancelled', 'Cancelled'], ['Refund', 'Waiting for refund']];
+export const filterBookings = (list, mode = 'All') => list.filter(b => mode === 'Pending' ? isPendingB(b) : mode === 'Approved' ? String(b.status).includes('Approved') : mode === 'Cancelled' ? b.status === 'Cancelled' : mode === 'Refund' ? isWaitingRefund(b) : true);
 export function sortBookings(list, mode = 'booked') {
   const booked = b => stamp(b.createdAt);
   if (mode === 'travel') {
@@ -408,11 +410,12 @@ export function sortBookings(list, mode = 'booked') {
       return (ua ? d : -d) || booked(b) - booked(a);
     });
   }
-  const first = { pending: isPendingB, cancelled: b => b.status === 'Cancelled', refund: isWaitingRefund }[mode];
-  return [...list].sort((a, b) => (first ? (first(b) - first(a)) : 0) || booked(b) - booked(a));
+  return [...list].sort((a, b) => booked(b) - booked(a));
 }
 const sortSelect = (fn, value) => `<label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#334155">Sort by
   <select onchange="${fn}(this.value)" aria-label="Sort bookings" style="padding:8px 12px;border:1px solid #cbd5e0;border-radius:8px;font:inherit;font-weight:500">${BOOKING_SORTS.map(([v, l]) => `<option value="${v}" ${v === value ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+const filterSelect = (fn, value) => `<label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#334155">Show
+  <select onchange="${fn}(this.value)" aria-label="Filter bookings" style="padding:8px 12px;border:1px solid #cbd5e0;border-radius:8px;font:inherit;font-weight:500">${BOOKING_FILTERS.map(([v, l]) => `<option value="${v}" ${v === value ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
 
 export const holdEndsAt = b => (b && String(b.status).startsWith('Pending') && b.createdAt) ? new Date(b.createdAt).getTime() + HOLD_MINUTES * 6e4 : 0;
 export const holdExpired = b => { const t = holdEndsAt(b); return !!t && t <= Date.now(); };
@@ -762,7 +765,7 @@ export const views = {
     `;
   },
 
-  getMyBookingsView: (bookings, reviews = [], myInquiries = [], sortMode = 'booked') => {
+  getMyBookingsView: (bookings, reviews = [], myInquiries = [], sortMode = 'booked', filterMode = 'All') => {
     return `
       <div class="main-container wide">
         <div class="page-header">
@@ -775,9 +778,9 @@ export const views = {
             <button onclick="navigateTo('places')" style="background: #e0415a; color:#fff; border: none; padding: 10px 24px; border-radius: 8px; font-weight: 600; cursor: pointer;">Explore Destinations</button>
           </div>
         ` : `
-          ${bookings.length > 1 ? `<div style="margin-top:16px;display:flex;justify-content:flex-end">${sortSelect('setMyBookingsSort', sortMode)}</div>` : ''}
+          ${bookings.length > 1 ? `<div style="margin-top:16px;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px">${filterSelect('setMyBookingsFilter', filterMode)}${sortSelect('setMyBookingsSort', sortMode)}</div>` : ''}${filterBookings(bookings, filterMode).length ? '' : '<p style="text-align:center;color:#64748b;font-size:15px;padding:30px 0">No bookings match this filter.</p>'}
           <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 12px;">
-            ${sortBookings(bookings, sortMode).map(b => {
+            ${sortBookings(filterBookings(bookings, filterMode), sortMode).map(b => {
               const guests = `${b.adults} adult${Number(b.adults) === 1 ? '' : 's'}` + (Number(b.children) > 0 ? `, ${b.children} child${Number(b.children) === 1 ? '' : 'ren'}` : '');
               const extras = [
                 (b.addons && b.addons.length) ? `Add-ons: <strong>${b.addons.map(escapeHtml).join(', ')}</strong>` : '',
