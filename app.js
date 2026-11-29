@@ -409,6 +409,13 @@ function exportBookingsCsv() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Re-draws a page without jumping back to the top.
+function rerenderInPlace(pageKey) {
+  const y = window.scrollY;
+  navigateTo(pageKey, { fresh: true });
+  window.scrollTo(0, y);
+}
+
 function adminCalNav(n) {
   adminCalMonth = new Date(adminCalMonth.getFullYear(), adminCalMonth.getMonth() + n, 1);
   const y = window.scrollY;
@@ -880,22 +887,22 @@ function toggleFavorite(id) {
 
 function setAdminSort(value) {
   adminSort = value;
-  navigateTo('admin', { fresh: true });
+  rerenderInPlace('admin');
 }
 
 function setMyBookingsFilter(value) {
   myBookingsFilter = value;
-  navigateTo('myBookings', { fresh: true });
+  rerenderInPlace('myBookings');
 }
 
 function setMyBookingsSort(value) {
   myBookingsSort = value;
-  navigateTo('myBookings', { fresh: true });
+  rerenderInPlace('myBookings');
 }
 
 function setAdminFilter(value) {
   adminFilter = value;
-  navigateTo('admin', { fresh: true });
+  rerenderInPlace('admin');
 }
 
 function closeReview() {
@@ -1258,7 +1265,7 @@ function navigateTo(pageKey, opts = {}) {
   if (!opts.fresh && cloud.configured && ['admin', 'myBookings', 'booking'].includes(pageKey)) {
     const before = dataSig();
     flush().then(loadAll).then(() => {
-      if (currentPageKey === pageKey && pageKey !== 'booking' && dataSig() !== before) navigateTo(pageKey, { fresh: true });
+      if (currentPageKey === pageKey && pageKey !== 'booking' && dataSig() !== before) rerenderInPlace(pageKey);
     }).catch(err => console.error(err));
   }
   const wantedHash = hashFor(pageKey);
