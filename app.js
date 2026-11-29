@@ -18,6 +18,13 @@ let isAdmin = false;
 let pendingPage = null;
 let activePaymentRef = null;
 let chosenPayMethod = '';
+const starCount = p => ((p.stars || '').match(/\u2605/g) || []).length;
+const placeSorters = {
+  'price-asc': (a, b) => a.numericPrice - b.numericPrice,
+  'price-desc': (a, b) => b.numericPrice - a.numericPrice,
+  discount: (a, b) => (b.discount || 0) - (a.discount || 0),
+  stars: (a, b) => starCount(b) - starCount(a) || (ratingFor(b.id)?.avg || 0) - (ratingFor(a.id)?.avg || 0)
+};
 let adminFilter = 'All';
 let adminSort = 'booked';
 let myBookingsSort = 'booked';
@@ -1326,6 +1333,8 @@ function applyFilters(e) {
 
     return matchesCategory && matchesLocation && matchesPrice;
   });
+  const sortKey = document.getElementById('filter-sort')?.value;
+  if (placeSorters[sortKey]) filtered.sort(placeSorters[sortKey]);
 
   container.innerHTML = filtered.length > 0
     ? filtered.map(renderFilterableCard).join('')
@@ -1344,9 +1353,12 @@ function resetFilters() {
   if (locationEl) locationEl.value = '';
   if (minPriceEl) minPriceEl.value = 0;
   if (maxPriceEl) maxPriceEl.value = maxPriceEl.max;
+  const sortEl = document.getElementById('filter-sort');
+  if (sortEl) sortEl.value = '';
 
   applyFilters();
 }
+
 
 function attachPlacesSearchListener() {
   const input = document.getElementById('search-input');
@@ -1359,7 +1371,7 @@ function attachPlacesSearchListener() {
     const q = input.value.toLowerCase();
     const list = Object.values(allPlacesData).filter(p =>
       (p.name.toLowerCase().includes(q) || p.location.toLowerCase().includes(q)) && (!saved.checked || favorites.includes(p.id)));
-    const order = { 'price-asc': (a, b) => a.numericPrice - b.numericPrice, 'price-desc': (a, b) => b.numericPrice - a.numericPrice, discount: (a, b) => b.discount - a.discount };
+    const order = placeSorters;
     if (order[sort.value]) list.sort(order[sort.value]);
     box.innerHTML = list.length
       ? list.map(p => renderPlaceRow(p, favorites, compareIds, ratingFor(p.id))).join('')

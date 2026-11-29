@@ -99,6 +99,7 @@ button:active, [role="button"]:active { transform: scale(.98); }
 
   .places-section .filter-bar { grid-template-columns: 1fr 1fr !important; }
   .filter-bar > div:nth-child(-n+3), .filter-bar > div:last-child { grid-column: 1 / -1; }
+  .filter-bar > div:nth-child(4) { grid-column: 1 / -1; }
   .filter-bar > div:last-child { padding-top: 0 !important; }
   .filter-bar > div:last-child button { width: 100%; }
   .filter-bar select, .filter-bar input[type="number"] { padding: 10px 12px !important; }

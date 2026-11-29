@@ -477,7 +477,7 @@ export const views = {
         <p class="subtitle">Find your exact getaway matching your preferred category, location, and budget.</p>
       </div>
 
-      <div class="filter-bar" style="display: grid; grid-template-columns: 2fr 2fr 3.5fr auto; gap: 12px; align-items: center; background: #f8fafc; padding: 14px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
+      <div class="filter-bar" style="display: grid; grid-template-columns: 2fr 2fr 3.5fr 2fr auto; gap: 12px; align-items: center; background: #f8fafc; padding: 14px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
         <div>
           <label style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; display: block; margin-bottom: 4px;">Category</label>
           <select id="filter-category" aria-label="Category" onchange="applyFilters()" style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e0; background: #fff; font-size: 12px; color: #1b263b;">
@@ -507,6 +507,15 @@ export const views = {
             <input type="range" id="filter-min-price" aria-label="Minimum price" min="0" max="${priceCap()}" step="500" value="0" oninput="applyFilters(event)" />
             <input type="range" id="filter-max-price" aria-label="Maximum price" min="0" max="${priceCap()}" step="500" value="${priceCap()}" oninput="applyFilters(event)" />
           </div>
+        </div>
+
+        <div>
+          <label for="filter-sort" style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; display: block; margin-bottom: 4px;">Sort by</label>
+          <select id="filter-sort" aria-label="Sort by" onchange="applyFilters()" style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e0; background: #fff; font-size: 12px; color: #1b263b;">
+            <option value="">Featured</option>
+            <option value="discount">Biggest discount</option>
+            <option value="stars">Highest stars</option>
+          </select>
         </div>
 
         <div style="padding-top: 14px;">
@@ -578,7 +587,7 @@ export const views = {
       </div>
       <div style="display:flex;gap:12px;margin-bottom:16px;align-items:center;flex-wrap:wrap">
         <select id="sort-select" aria-label="Sort destinations" style="padding:8px 12px;border:1px solid #cbd5e0;border-radius:8px;background:#fff">
-          <option value="">Sort: Featured</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="discount">Biggest discount</option>
+          <option value="">Sort: Featured</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="discount">Biggest discount</option><option value="stars">Highest stars</option>
         </select>
         <label style="font-size:13px;color:#4a5568;cursor:pointer"><input type="checkbox" id="saved-only" /> ♥ Saved only</label>
       </div>
