@@ -93,7 +93,11 @@ export async function push(s) {
     if (old === sig) continue;
     const row = bookingToRow(b);
     if (old === undefined) check(await sb.from('bookings').insert({ reference_id: b.referenceId, user_id: u.id, ...row }));
-    else check(await sb.from('bookings').update(row).eq('reference_id', b.referenceId));
+    else {
+      // Customers may only change status, refund and data (the database rejects anything else), so send just those.
+      const patch = s.user && s.user.isAdmin ? row : { status: row.status, refund: row.refund, data: row.data };
+      check(await sb.from('bookings').update(patch).eq('reference_id', b.referenceId));
+    }
     base.bookings.set(b.referenceId, sig);
   }
 
