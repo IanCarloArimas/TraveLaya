@@ -940,22 +940,22 @@ export const views = {
           <div class="pkg-layout">
             
             ${isBataan ? `
-              <div class="package-pillar-card" id="sidebar-card-a" style="background: #fff; padding: 14px; border-radius: 12px; border: 2px solid #e0415a; margin-bottom: 12px; cursor: pointer;" onclick="switchBataanPackage('A')">
-                <h4 style="color: #131c38; font-size: 14px; margin-bottom: 4px;">PACKAGE A</h4>
+              <div class="package-pillar-card" id="sidebar-card-a" style="background: #fff; padding: 14px; border-radius: 12px; border: 2px solid #e0415a; margin-bottom: 12px;">
+                <h4 style="color: #131c38; font-size: 14px; margin: 0 0 4px;">PACKAGE A</h4>
                 <p style="font-size: 11px; color: #64748b; margin-bottom: 6px;">Las Casas, Camaya Coast, Corregidor & Mt. Samat</p>
-                <div style="background: #e0415a; color:#fff; text-align: center; padding: 4px; border-radius: 4px; font-weight: 700; font-size: 12px;">₱${bataanPackagePrices.A.toLocaleString()} / Pax</div>
+                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">₱${bataanPackagePrices.A.toLocaleString()} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>
               </div>
 
-              <div class="package-pillar-card" id="sidebar-card-b" style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0; margin-bottom: 12px; cursor: pointer;" onclick="switchBataanPackage('B')">
-                <h4 style="color: #131c38; font-size: 14px; margin-bottom: 4px;">PACKAGE B</h4>
+              <div class="package-pillar-card" id="sidebar-card-b" style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0; margin-bottom: 12px;">
+                <h4 style="color: #131c38; font-size: 14px; margin: 0 0 4px;">PACKAGE B</h4>
                 <p style="font-size: 11px; color: #64748b; margin-bottom: 6px;">Mariveles Five Fingers, Laki Beach, Camaya Coast & Mt. Samat</p>
-                <div style="background: #131c38; color: #fff; text-align: center; padding: 4px; border-radius: 4px; font-weight: 700; font-size: 12px;">₱${bataanPackagePrices.B.toLocaleString()} / Pax</div>
+                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">₱${bataanPackagePrices.B.toLocaleString()} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>
               </div>
 
-              <div class="package-pillar-card" id="sidebar-card-c" style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0; margin-bottom: 12px; cursor: pointer;" onclick="switchBataanPackage('C')">
-                <h4 style="color: #131c38; font-size: 14px; margin-bottom: 4px;">PACKAGE C</h4>
+              <div class="package-pillar-card" id="sidebar-card-c" style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0; margin-bottom: 12px;">
+                <h4 style="color: #131c38; font-size: 14px; margin: 0 0 4px;">PACKAGE C</h4>
                 <p style="font-size: 11px; color: #64748b; margin-bottom: 6px;">1-Night Las Casas Stay + Corregidor, Camaya Coast & Mt. Samat</p>
-                <div style="background: #131c38; color: #fff; text-align: center; padding: 4px; border-radius: 4px; font-weight: 700; font-size: 12px;">₱${bataanPackagePrices.C.toLocaleString()} / Pax</div>
+                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">₱${bataanPackagePrices.C.toLocaleString()} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>
               </div>
               <p style="font-size: 10px; color: #718096; text-align: center; margin-top: 8px;">Rates based on min. 10 participants.</p>
             ` : `
