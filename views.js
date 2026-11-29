@@ -174,6 +174,7 @@ export function renderPlaceRow(place, favs = [], compare = [], rating = null) {
         <span class="location">${escapeHtml(place.location)}</span>
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:-4px 0 8px;font-size:12px;color:#1b263b">${rating ? `<span><span aria-hidden="true" style="color:#d97706">★</span> <strong>${rating.avg.toFixed(1)}</strong> (${rating.count} review${rating.count === 1 ? '' : 's'})</span>` : ''}<label class="compare-chip" onclick="event.stopPropagation()"><input type="checkbox" ${compare.includes(place.id) ? 'checked' : ''} data-id="${escapeHtml(place.id)}" onchange="toggleCompare(this.dataset.id, this)" /> Compare</label></div>
         <p class="description">${escapeHtml(place.description)}</p>
+        <div class="card-footer-row"><span class="price-label">From <strong class="price" style="font-size:16px">${escapeHtml(place.price)}</strong> per adult</span></div>
       </div>
     </div>
   `;
