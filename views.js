@@ -390,15 +390,15 @@ const renderMoreBlogs = blog => {
 };
 
 const pesoFmt = n => '\u20B1' + Number(n).toLocaleString('en-PH');
-// Rate cards for places that are not Bataan packages. They only show prices, so they use a plain border
-// (a red border looked like a selected button). Places with both a 2D1N and a 3D2N itinerary show both adult rates.
+// Rates for places that are not Bataan packages, shown together in one plain box (no red border, so it does not look
+// like a button). Places with both a 2D1N and a 3D2N itinerary list both adult rates.
 function renderStandardPackages(place) {
-  const card = (title, note, priceHtml) => `
-              <div class="package-pillar-card" style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0;">
-                <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">${title}</h4>
-                <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">${note}</p>
-                ${priceHtml}
-              </div>`;
+  const item = (title, note, priceHtml) => `
+                <div>
+                  <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">${title}</h4>
+                  <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">${note}</p>
+                  ${priceHtml}
+                </div>`;
   const big = 'margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;';
   const small = 'font-size: 13px; font-weight: 600; color: #64748b;';
   const price2D = Number(place.numericPrice) || 0;
@@ -406,16 +406,23 @@ function renderStandardPackages(place) {
   const price3D = Number(place.price3D2N) || price2D;
   const half = n => n ? pesoFmt(Math.round(n * 0.5)) : '50%';
   const perPax = `<span style="${small}">per pax</span>`;
+  let items;
   if (hasChoice) {
-    return card('2D1N PACKAGE', 'Adult rate', `<p style="${big}">${price2D ? pesoFmt(price2D) : escapeHtml(place.price)} ${perPax}</p>`)
-      + card('3D2N PACKAGE', 'Adult rate', `<p style="${big}">${pesoFmt(price3D)} ${perPax}</p>`)
-      + card('CHILD (3-11 YRS)', '50% off the adult rate',
+    items = item('2D1N PACKAGE', 'Adult rate', `<p style="${big}">${price2D ? pesoFmt(price2D) : escapeHtml(place.price)} ${perPax}</p>`)
+      + item('3D2N PACKAGE', 'Adult rate', `<p style="${big}">${pesoFmt(price3D)} ${perPax}</p>`)
+      + item('CHILD (3-11 YRS)', '50% off the adult rate',
         `<p style="margin: 0; color: #c0293f; font-size: 18px; font-weight: 800; line-height: 1.4;">${half(price2D)} <span style="${small}">per pax (2D1N)</span><br>${half(price3D)} <span style="${small}">per pax (3D2N)</span></p>`)
-      + card('INFANT (0-2 YRS)', 'Travels free with an adult', `<p style="${big}">Free</p>`);
+      + item('INFANT (0-2 YRS)', 'Travels free with an adult', `<p style="${big}">Free</p>`);
+  } else {
+    items = item('STANDARD PACKAGE', 'Adult rate', `<p style="${big}">${escapeHtml(place.price)} ${perPax}</p>`)
+      + item('CHILD (3-11 YRS)', '50% off the adult rate', `<p style="${big}">${half(price2D)} ${perPax}</p>`)
+      + item('INFANT (0-2 YRS)', 'Travels free with an adult', `<p style="${big}">Free</p>`);
   }
-  return card('STANDARD PACKAGE', 'Adult rate', `<p style="${big}">${escapeHtml(place.price)} ${perPax}</p>`)
-    + card('CHILD (3-11 YRS)', '50% off the adult rate', `<p style="${big}">${half(price2D)} ${perPax}</p>`)
-    + card('INFANT (0-2 YRS)', 'Travels free with an adult', `<p style="${big}">Free</p>`);
+  return `
+              <div class="package-pillar-card" style="grid-column: 1 / -1; background: #fff; padding: 18px 20px; border-radius: 12px; border: 1px solid #cbd5e0;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 20px 28px;">${items}
+                </div>
+              </div>`;
 }
 const priceCap = () => {
   const top = Math.max(0, ...Object.values(allPlacesData).map(p => Number(p.numericPrice) || 0));
