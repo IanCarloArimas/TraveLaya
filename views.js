@@ -411,17 +411,17 @@ function renderStandardPackages(place) {
   const hasChoice = !!(place.itinerary2D1N && place.itinerary3D2N);
   const base = Number(place.numericPrice) || Number(String(place.price).replace(/[^0-9]/g, '')) || 0;
   const idle = 'background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0;';
-  const pkg = (id, title, note, price, style) => `
-              <div class="package-pillar-card"${id ? ` id="${id}"` : ''} style="${style}">
-                <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">${title}</h4>
-                <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">${note}</p>
-                <p style="${big}">${pesoFmt(price)} ${perPax}</p>${childInfantRows(price)}
-              </div>`;
+  const pkg = (id, title, note, price, style, choice) => `
+    <div class="package-pillar-card"${id ? ` id="${id}"` : ''}${choice ? ` role="button" tabindex="0" data-itinerary="${choice}" onclick="switchItinerary(this.dataset.itinerary)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchItinerary(this.dataset.itinerary)}"` : ''} style="${style}${choice ? ' cursor: pointer;' : ''}">
+      <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">${title}</h4>
+      <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">${note}</p>
+      <p style="${big}">${pesoFmt(price)} ${perPax}</p>${childInfantRows(price)}
+    </div>`;
   if (hasChoice) {
     const price3D = Number(place.price3D2N) || base;
     const sel = 'background: #fff; padding: 14px; border-radius: 12px; border: 2px solid #e0415a;';
-    return pkg('sidebar-card-2d', '2D1N PACKAGE', '2 days, 1 night', base, sel)
-      + pkg('sidebar-card-3d', '3D2N PACKAGE', '3 days, 2 nights', price3D, idle);
+    return pkg('sidebar-card-2d', '2D1N PACKAGE', '2 days, 1 night', base, sel, '2D1N')
+      + pkg('sidebar-card-3d', '3D2N PACKAGE', '3 days, 2 nights', price3D, idle, '3D2N');
   }
   return pkg('', 'STANDARD PACKAGE', 'Adult rate', base, idle);
 }
