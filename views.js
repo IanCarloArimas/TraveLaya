@@ -268,7 +268,7 @@ export function renderItineraryColumns(itineraryData) {
     daysMap[dayKey].push(item);
   });
   const days = Object.entries(daysMap);
-  return `<div class="itinerary-grid" style="--cols:${days.length}">${days.map(([dayName, items]) => `
+  return `<div class="itinerary-grid${days.length === 1 ? ' single-day' : ''}" style="--cols:${days.length}">${days.map(([dayName, items]) => `
     <div class="it-day"><h4>${escapeHtml(dayName)}</h4><div class="it-items">${items.map(sub => `
       <div class="it-item"><span>${escapeHtml(sub.day)}</span><strong>${escapeHtml(sub.title)}</strong><p>${escapeHtml(sub.details)}</p></div>`).join('')}
     </div></div>`).join('')}</div>`;

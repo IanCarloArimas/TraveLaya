@@ -635,7 +635,7 @@ nav.navbar-nav, .nav-links {
 
 .detail-bottom-bar {
   margin-top: 30px;
-  text-align: right;
+  text-align: center;
   border-top: 1px solid #e2e8f0;
   padding-top: 20px;
 }
@@ -650,6 +650,15 @@ nav.navbar-nav, .nav-links {
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(224, 65, 90, 0.3);
+}
+.book-now-main-btn:hover { background: var(--primary-dark); }
+/* Bigger Book Now on the destination page only (the blog page reuses the same class). */
+.detail-bottom-bar .book-now-main-btn {
+  padding: 16px 64px;
+  min-width: 280px;
+  border-radius: 32px;
+  font-size: 18px;
+  box-shadow: 0 6px 16px rgba(224, 65, 90, 0.35);
 }
 
 .landmark-options {
@@ -839,6 +848,8 @@ nav.navbar-nav, .nav-links {
 .it-day { background: var(--white); border: 1px solid #e2e8f0; border-top: 4px solid var(--primary); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
 .it-day h4 { font-size: 15px; font-weight: 800; color: var(--primary-text); text-transform: uppercase; margin: 0; padding-bottom: 8px; border-bottom: 1px solid #edf2f7; letter-spacing: .5px; }
 .it-items { display: flex; flex-direction: column; gap: 12px; }
+/* One-day itineraries sit in a wide card, so the thick red top edge is toned down to a normal border. */
+.itinerary-grid.single-day .it-day { border-top: 1px solid #e2e8f0; }
 .it-item { background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid #edf2f7; }
 .it-item span { font-size: 10px; font-weight: 700; color: #c0293f; display: block; margin-bottom: 2px; }
 .it-item strong { font-size: 13px; color: var(--secondary); display: block; margin-bottom: 2px; }
