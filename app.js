@@ -1194,6 +1194,11 @@ function switchItinerary(type) {
     if (btn3d) { btn3d.style.background = '#e2e8f0'; btn3d.style.color = '#4a5568'; btn3d.style.boxShadow = 'none'; }
   }
 
+  const card2d = document.getElementById('sidebar-card-2d');
+  const card3d = document.getElementById('sidebar-card-3d');
+  if (card2d) card2d.style.border = type === '3D2N' ? '1px solid #cbd5e0' : '2px solid #e0415a';
+  if (card3d) card3d.style.border = type === '3D2N' ? '2px solid #e0415a' : '1px solid #cbd5e0';
+
   container.innerHTML = renderItineraryColumns(itineraryData);
 }
 
