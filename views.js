@@ -410,16 +410,19 @@ function renderStandardPackages(place) {
     const price3D = Number(place.price3D2N) || base2D;
     const sel = 'background: #fff; padding: 14px; border-radius: 12px; border: 2px solid #e0415a;';
     const idle = 'background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0;';
+    const rowStyle = 'display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #475569; margin: 0 0 3px;';
     const pkg = (id, title, note, price, style) => `
               <div class="package-pillar-card" id="${id}" style="${style}">
                 <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">${title}</h4>
                 <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">${note}</p>
                 <p style="${big}">${pesoFmt(price)} ${perPax}</p>
+                <div style="border-top: 1px solid #edf2f7; margin-top: 10px; padding-top: 8px;">
+                  <p style="${rowStyle}"><span>Child (3-11 yrs), 50% off</span><strong style="color: #131c38;">${pesoFmt(Math.round(price * 0.5))}</strong></p>
+                  <p style="${rowStyle}"><span>Infant (0-2 yrs)</span><strong style="color: #131c38;">Free</strong></p>
+                </div>
               </div>`;
     return pkg('sidebar-card-2d', '2D1N PACKAGE', '2 days, 1 night', base2D, sel)
-      + pkg('sidebar-card-3d', '3D2N PACKAGE', '3 days, 2 nights', price3D, idle)
-      + `
-              <p style="font-size: 13px; color: #475569; line-height: 1.7; margin: 4px 0 0;"><strong>Child (3-11 yrs):</strong> 50% off the adult rate, ${pesoFmt(Math.round(base2D * 0.5))} for 2D1N or ${pesoFmt(Math.round(price3D * 0.5))} for 3D2N per pax.<br><strong>Infant (0-2 yrs):</strong> Free when traveling with an adult.</p>`;
+      + pkg('sidebar-card-3d', '3D2N PACKAGE', '3 days, 2 nights', price3D, idle);
   }
   const half = n => n ? pesoFmt(Math.round(n * 0.5)) : '50%';
   return card('STANDARD PACKAGE', 'Adult rate', `<p style="${big}">${escapeHtml(place.price)} ${perPax}</p>`)
