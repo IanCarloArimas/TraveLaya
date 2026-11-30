@@ -18,7 +18,7 @@ export function renderFilterableCard(place) {
           <h3>${escapeHtml(place.name)}</h3>
           <span class="card-duration">${escapeHtml(place.duration)}</span>
         </div>
-        <div class="stars" role="img" aria-label="${place.stars.length} out of 5 stars">${escapeHtml(place.stars)}</div>
+        <div class="stars" role="img" aria-label="${liveStarCount(place)} out of 5 stars">${liveStars(place)}</div>
         <span class="location">📍 ${escapeHtml(place.location)}</span>
         <div class="card-footer-row">
           <span class="price-label">From <strong class="price">${escapeHtml(place.price)}</strong></span>
@@ -40,7 +40,7 @@ function renderCard(place) {
           <h3>${escapeHtml(place.name)}</h3>
           <span class="card-duration">${escapeHtml(place.duration)}</span>
         </div>
-        <div class="stars" role="img" aria-label="${place.stars.length} out of 5 stars">${escapeHtml(place.stars)}</div>
+        <div class="stars" role="img" aria-label="${liveStarCount(place)} out of 5 stars">${liveStars(place)}</div>
         <span class="location">${escapeHtml(place.location)}</span>
         <div class="card-footer-row">
           <span class="price-label">From <strong class="price">${escapeHtml(place.price)}</strong></span>
@@ -68,6 +68,11 @@ function renderStepper(n) {
 }
 
 const starText = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+let ratingProvider = () => null;
+export const setRatingProvider = fn => { ratingProvider = fn; };
+// Stars follow the guest reviews. With no reviews yet, a place keeps 5 stars.
+const liveStarCount = p => { const r = ratingProvider(p.id); return r ? Math.min(5, Math.max(0, Math.round(r.avg))) : 5; };
+const liveStars = p => starText(liveStarCount(p));
 
 function renderTimeline(b) {
   if (b.status === 'Cancelled') return '';
@@ -169,7 +174,7 @@ export function renderPlaceRow(place, favs = [], compare = [], rating = null) {
       <div class="card-body">
         <div class="card-header">
           <h3>${escapeHtml(place.name)}</h3>
-          <div class="stars" role="img" aria-label="${place.stars.length} out of 5 stars">${escapeHtml(place.stars)}</div><button class="fav-btn" title="Save destination" data-id="${escapeHtml(place.id)}" onclick="event.stopPropagation(); toggleFavorite(this.dataset.id)" style="background:none;border:none;font-size:20px;color:#c0293f;cursor:pointer">${favs.includes(place.id) ? '♥' : '♡'}</button>
+          <div class="stars" role="img" aria-label="${liveStarCount(place)} out of 5 stars">${liveStars(place)}</div><button class="fav-btn" title="Save destination" data-id="${escapeHtml(place.id)}" onclick="event.stopPropagation(); toggleFavorite(this.dataset.id)" style="background:none;border:none;font-size:20px;color:#c0293f;cursor:pointer">${favs.includes(place.id) ? '♥' : '♡'}</button>
         </div>
         <span class="location">${escapeHtml(place.location)}</span>
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:-4px 0 8px;font-size:12px;color:#1b263b">${rating ? `<span><span aria-hidden="true" style="color:#d97706">★</span> <strong>${rating.avg.toFixed(1)}</strong> (${rating.count} review${rating.count === 1 ? '' : 's'})</span>` : ''}<label class="compare-chip" onclick="event.stopPropagation()"><input type="checkbox" ${compare.includes(place.id) ? 'checked' : ''} data-id="${escapeHtml(place.id)}" onchange="toggleCompare(this.dataset.id, this)" /> Compare</label></div>
@@ -385,6 +390,33 @@ const renderMoreBlogs = blog => {
 };
 
 const pesoFmt = n => '\u20B1' + Number(n).toLocaleString('en-PH');
+// Rate cards for places that are not Bataan packages. They only show prices, so they use a plain border
+// (a red border looked like a selected button). Places with both a 2D1N and a 3D2N itinerary show both adult rates.
+function renderStandardPackages(place) {
+  const card = (title, note, priceHtml) => `
+              <div class="package-pillar-card" style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0;">
+                <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">${title}</h4>
+                <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">${note}</p>
+                ${priceHtml}
+              </div>`;
+  const big = 'margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;';
+  const small = 'font-size: 13px; font-weight: 600; color: #64748b;';
+  const price2D = Number(place.numericPrice) || 0;
+  const hasChoice = !!(place.itinerary2D1N && place.itinerary3D2N);
+  const price3D = Number(place.price3D2N) || price2D;
+  const half = n => n ? pesoFmt(Math.round(n * 0.5)) : '50%';
+  const perPax = `<span style="${small}">per pax</span>`;
+  if (hasChoice) {
+    return card('2D1N PACKAGE', 'Adult rate', `<p style="${big}">${price2D ? pesoFmt(price2D) : escapeHtml(place.price)} ${perPax}</p>`)
+      + card('3D2N PACKAGE', 'Adult rate', `<p style="${big}">${pesoFmt(price3D)} ${perPax}</p>`)
+      + card('CHILD (3-11 YRS)', '50% off the adult rate',
+        `<p style="margin: 0; color: #c0293f; font-size: 18px; font-weight: 800; line-height: 1.4;">${half(price2D)} <span style="${small}">per pax (2D1N)</span><br>${half(price3D)} <span style="${small}">per pax (3D2N)</span></p>`)
+      + card('INFANT (0-2 YRS)', 'Travels free with an adult', `<p style="${big}">Free</p>`);
+  }
+  return card('STANDARD PACKAGE', 'Adult rate', `<p style="${big}">${escapeHtml(place.price)} ${perPax}</p>`)
+    + card('CHILD (3-11 YRS)', '50% off the adult rate', `<p style="${big}">${half(price2D)} ${perPax}</p>`)
+    + card('INFANT (0-2 YRS)', 'Travels free with an adult', `<p style="${big}">Free</p>`);
+}
 const priceCap = () => {
   const top = Math.max(0, ...Object.values(allPlacesData).map(p => Number(p.numericPrice) || 0));
   return top ? Math.ceil(top / 1000) * 1000 : 60000;
@@ -946,7 +978,7 @@ export const views = {
         <div class="detail-grid">
           <div class="detail-main-info">
             <h1>${escapeHtml(selectedPlace.name)}</h1>
-            <div class="stars" role="img" aria-label="${selectedPlace.stars.length} out of 5 stars">${escapeHtml(selectedPlace.stars)}</div>
+            <div class="stars" role="img" aria-label="${liveStarCount(selectedPlace)} out of 5 stars">${liveStars(selectedPlace)}</div>
             <span class="location-tag">📍 ${escapeHtml(selectedPlace.location)}</span>
             
             <div class="detail-description-box">
@@ -1028,23 +1060,7 @@ export const views = {
                 <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">₱${bataanPackagePrices.C.toLocaleString()} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>
               </div>
               <p style="font-size: 10px; color: #718096; text-align: center; margin-top: 8px;">Rates based on min. 10 participants.</p>
-            ` : `
-              <div class="package-pillar-card" style="background: #fff; padding: 14px; border-radius: 12px; border: 2px solid #e0415a;">
-                <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">STANDARD PACKAGE</h4>
-                <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">Adult rate</p>
-                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">${escapeHtml(selectedPlace.price)} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>
-              </div>
-              <div class="package-pillar-card" style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0;">
-                <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">CHILD (3-11 YRS)</h4>
-                <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">50% off the adult rate</p>
-                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">${Number(selectedPlace.numericPrice) ? pesoFmt(Math.round(Number(selectedPlace.numericPrice) * 0.5)) : '50%'} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>
-              </div>
-              <div class="package-pillar-card" style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0;">
-                <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">INFANT (0-2 YRS)</h4>
-                <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">Travels free with an adult</p>
-                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">Free</p>
-              </div>
-            `}
+            ` : renderStandardPackages(selectedPlace)}
           </div>
         </section>
 

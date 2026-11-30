@@ -1,6 +1,6 @@
 import { allPlacesData, topPlaces, domesticPlaces, blogsData, heroImages, bataanPackagePrices } from './data.js';
 import * as cloud from './cloud.js';
-import { views, escapeHtml, renderPlaceRow, renderFilterableCard, renderFooter, renderItineraryColumns, renderCompareTable, faqs, holdExpired, holdInner } from './views.js';
+import { views, setRatingProvider, escapeHtml, renderPlaceRow, renderFilterableCard, renderFooter, renderItineraryColumns, renderCompareTable, faqs, holdExpired, holdInner } from './views.js';
 import { initChatbot } from './chatbot.js';
 
 let selectedPlace = allPlacesData['bataan-3d2n'];
@@ -18,7 +18,8 @@ let isAdmin = false;
 let pendingPage = null;
 let activePaymentRef = null;
 let chosenPayMethod = '';
-const starCount = p => ((p.stars || '').match(/\u2605/g) || []).length;
+// Stars come from guest reviews; places with no reviews yet count as 5 stars.
+const starCount = p => { const r = ratingFor(p.id); return r ? Math.round(r.avg) : 5; };
 const placeSorters = {
   'price-asc': (a, b) => a.numericPrice - b.numericPrice,
   'price-desc': (a, b) => b.numericPrice - a.numericPrice,
@@ -666,6 +667,7 @@ function ratingFor(placeId) {
   const list = reviews.filter(r => r.placeId === placeId);
   return list.length ? { avg: list.reduce((t, r) => t + r.stars, 0) / list.length, count: list.length } : null;
 }
+setRatingProvider(ratingFor);
 
 function openReviewForm(ref) {
   const f = ownBooking(ref);
