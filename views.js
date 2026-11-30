@@ -390,44 +390,40 @@ const renderMoreBlogs = blog => {
 };
 
 const pesoFmt = n => '\u20B1' + Number(n).toLocaleString('en-PH');
-// Rate cards for places that are not Bataan packages. Places with a 2D1N and a 3D2N itinerary show two package cards
-// like the Bataan ones (the selected one gets the red border and follows the itinerary buttons). Other places show
-// plain Standard / Child / Infant cards with a neutral border so they do not look like buttons.
+// Child and infant rates shown inside a package box (child pays 50% of the adult rate, infants are free).
+function childInfantRows(price) {
+  const row = 'display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #475569; margin: 0 0 3px;';
+  return `
+                <div style="border-top: 1px solid #edf2f7; margin-top: 10px; padding-top: 8px;">
+                  <p style="${row}"><span>Child (3-11 yrs), 50% off</span><strong style="color: #131c38;">${pesoFmt(Math.round(Number(price) * 0.5))}</strong></p>
+                  <p style="${row}"><span>Infant (0-2 yrs)</span><strong style="color: #131c38;">Free</strong></p>
+                </div>`;
+}
+
+// Rate boxes for places that are not Bataan packages. Each box lists the adult rate with the child and infant rates
+// inside it. Places with a 2D1N and a 3D2N itinerary get two boxes like the Bataan ones (the selected box gets the red
+// border and follows the itinerary buttons). Single-package places get one box with a plain border, so it does not
+// look like a button.
 function renderStandardPackages(place) {
   const big = 'margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;';
   const small = 'font-size: 13px; font-weight: 600; color: #64748b;';
-  const price2D = Number(place.numericPrice) || 0;
-  const hasChoice = !!(place.itinerary2D1N && place.itinerary3D2N);
   const perPax = `<span style="${small}">per pax</span>`;
-  const card = (title, note, priceHtml, extra = '') => `
-              <div class="package-pillar-card"${extra} style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0;">
+  const hasChoice = !!(place.itinerary2D1N && place.itinerary3D2N);
+  const base = Number(place.numericPrice) || Number(String(place.price).replace(/[^0-9]/g, '')) || 0;
+  const idle = 'background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0;';
+  const pkg = (id, title, note, price, style) => `
+              <div class="package-pillar-card"${id ? ` id="${id}"` : ''} style="${style}">
                 <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">${title}</h4>
                 <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">${note}</p>
-                ${priceHtml}
+                <p style="${big}">${pesoFmt(price)} ${perPax}</p>${childInfantRows(price)}
               </div>`;
   if (hasChoice) {
-    const base2D = price2D || Number(String(place.price).replace(/[^0-9]/g, '')) || 0;
-    const price3D = Number(place.price3D2N) || base2D;
+    const price3D = Number(place.price3D2N) || base;
     const sel = 'background: #fff; padding: 14px; border-radius: 12px; border: 2px solid #e0415a;';
-    const idle = 'background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0;';
-    const rowStyle = 'display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #475569; margin: 0 0 3px;';
-    const pkg = (id, title, note, price, style) => `
-              <div class="package-pillar-card" id="${id}" style="${style}">
-                <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">${title}</h4>
-                <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">${note}</p>
-                <p style="${big}">${pesoFmt(price)} ${perPax}</p>
-                <div style="border-top: 1px solid #edf2f7; margin-top: 10px; padding-top: 8px;">
-                  <p style="${rowStyle}"><span>Child (3-11 yrs), 50% off</span><strong style="color: #131c38;">${pesoFmt(Math.round(price * 0.5))}</strong></p>
-                  <p style="${rowStyle}"><span>Infant (0-2 yrs)</span><strong style="color: #131c38;">Free</strong></p>
-                </div>
-              </div>`;
-    return pkg('sidebar-card-2d', '2D1N PACKAGE', '2 days, 1 night', base2D, sel)
+    return pkg('sidebar-card-2d', '2D1N PACKAGE', '2 days, 1 night', base, sel)
       + pkg('sidebar-card-3d', '3D2N PACKAGE', '3 days, 2 nights', price3D, idle);
   }
-  const half = n => n ? pesoFmt(Math.round(n * 0.5)) : '50%';
-  return card('STANDARD PACKAGE', 'Adult rate', `<p style="${big}">${escapeHtml(place.price)} ${perPax}</p>`)
-    + card('CHILD (3-11 YRS)', '50% off the adult rate', `<p style="${big}">${half(price2D)} ${perPax}</p>`)
-    + card('INFANT (0-2 YRS)', 'Travels free with an adult', `<p style="${big}">Free</p>`);
+  return pkg('', 'STANDARD PACKAGE', 'Adult rate', base, idle);
 }
 const priceCap = () => {
   const top = Math.max(0, ...Object.values(allPlacesData).map(p => Number(p.numericPrice) || 0));
@@ -1057,19 +1053,19 @@ export const views = {
               <div class="package-pillar-card" id="sidebar-card-a" style="background: #fff; padding: 14px; border-radius: 12px; border: 2px solid #e0415a; margin-bottom: 12px;">
                 <h4 style="color: #131c38; font-size: 14px; margin: 0 0 4px;">PACKAGE A</h4>
                 <p style="font-size: 11px; color: #64748b; margin-bottom: 6px;">Las Casas, Camaya Coast, Corregidor & Mt. Samat</p>
-                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">₱${bataanPackagePrices.A.toLocaleString()} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>
+                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">₱${bataanPackagePrices.A.toLocaleString()} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>${childInfantRows(bataanPackagePrices.A)}
               </div>
 
               <div class="package-pillar-card" id="sidebar-card-b" style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0; margin-bottom: 12px;">
                 <h4 style="color: #131c38; font-size: 14px; margin: 0 0 4px;">PACKAGE B</h4>
                 <p style="font-size: 11px; color: #64748b; margin-bottom: 6px;">Mariveles Five Fingers, Laki Beach, Camaya Coast & Mt. Samat</p>
-                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">₱${bataanPackagePrices.B.toLocaleString()} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>
+                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">₱${bataanPackagePrices.B.toLocaleString()} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>${childInfantRows(bataanPackagePrices.B)}
               </div>
 
               <div class="package-pillar-card" id="sidebar-card-c" style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0; margin-bottom: 12px;">
                 <h4 style="color: #131c38; font-size: 14px; margin: 0 0 4px;">PACKAGE C</h4>
                 <p style="font-size: 11px; color: #64748b; margin-bottom: 6px;">1-Night Las Casas Stay + Corregidor, Camaya Coast & Mt. Samat</p>
-                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">₱${bataanPackagePrices.C.toLocaleString()} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>
+                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">₱${bataanPackagePrices.C.toLocaleString()} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>${childInfantRows(bataanPackagePrices.C)}
               </div>
               <p style="font-size: 10px; color: #718096; text-align: center; margin-top: 8px;">Rates based on min. 10 participants.</p>
             ` : renderStandardPackages(selectedPlace)}
