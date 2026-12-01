@@ -64,7 +64,13 @@ export function renderFooter() {
 
 function renderStepper(n) {
   const steps = ['Details', 'Review', 'Payment'];
-  return `<div style="display:flex;gap:8px;margin:16px 0;flex-wrap:wrap">${steps.map((t, i) => `<span style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;background:${i + 1 === n ? '#e0415a' : i + 1 < n ? '#c6f6d5' : '#e2e8f0'};color:${i + 1 === n ? '#fff' : i + 1 < n ? '#22543d' : '#4a5568'}">${i + 1 < n ? '✓' : i + 1}. ${t}</span>`).join('')}</div>`;
+  return `<div style="display:flex;gap:8px;margin:16px 0;flex-wrap:wrap">${steps.map((t, i) => {
+    const current = i + 1 === n, done = i + 1 < n;
+    const bg = current ? '#e0415a' : done ? '#c6f6d5' : '#e2e8f0';
+    const color = current ? '#fff' : done ? '#22543d' : '#4a5568';
+    const border = current ? '#e0415a' : done ? '#68d391' : '#94a3b8';
+    return `<span style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;background:${bg};color:${color};border:1.5px solid ${border}">${done ? '✓' : i + 1}. ${t}</span>`;
+  }).join('')}</div>`;
 }
 
 const starText = n => '★'.repeat(n) + '☆'.repeat(5 - n);
