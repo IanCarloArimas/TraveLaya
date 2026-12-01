@@ -1268,7 +1268,7 @@ export const views = {
           </div>
 
           <div class="action-buttons">
-            <button type="button" class="btn btn-cancel" onclick="navigateTo('home')">Cancel</button>
+            <button type="button" class="btn btn-cancel" onclick="confirmCancelBooking()">Cancel</button>
             <button type="button" class="btn btn-continue" onclick="handleBookingSubmit()">Review Booking</button>
           </div>
         </div>
