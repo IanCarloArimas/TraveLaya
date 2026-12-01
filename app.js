@@ -1897,3 +1897,32 @@ setInterval(() => {
     }
   });
 }, 1000);
+
+window.confirmCancelBooking = function () {
+  if (document.getElementById('confirm-cancel-modal')) return;
+  const modal = document.createElement('div');
+  modal.id = 'confirm-cancel-modal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-labelledby', 'confirm-cancel-title');
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;justify-content:center;align-items:center;padding:16px';
+  modal.innerHTML = `
+    <div style="background:#fff;padding:28px;border-radius:16px;max-width:380px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.2)">
+      <h2 id="confirm-cancel-title" style="font-size:18px;font-weight:700;color:#131c38;margin:0 0 8px">Cancel booking?</h2>
+      <p style="font-size:14px;color:#64748b;margin:0 0 20px">Are you sure you want to cancel booking?</p>
+      <div class="action-buttons">
+        <button type="button" class="btn btn-cancel" id="confirm-cancel-no">No, keep it</button>
+        <button type="button" class="btn btn-continue" id="confirm-cancel-yes">Yes, cancel</button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+
+  const close = () => { modal.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+
+  modal.addEventListener('click', e => { if (e.target === modal) close(); }); // click outside to dismiss
+  modal.querySelector('#confirm-cancel-no').onclick = close;
+  modal.querySelector('#confirm-cancel-yes').onclick = () => { close(); navigateTo('home'); };
+  modal.querySelector('#confirm-cancel-no').focus();
+};
