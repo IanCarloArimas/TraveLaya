@@ -57,8 +57,13 @@
 .tl-send { flex: 0 0 auto; padding: 0 16px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; }
 .tl-send:hover { background: var(--primary-dark); }
 
+/* Same condition as the sticky Book Now bar in mobile-hci.css, so Help never overlaps it */
+@media (pointer: coarse), (max-width: 640px) {
+  .tl-fab { right: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+  body:has(.detail-bottom-bar) .tl-fab { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+
 @media (max-width: 640px) {
-  .tl-fab { right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); }
   .tl-panel {
     left: 8px; right: 8px; width: auto; max-width: none;
     bottom: calc(8px + env(safe-area-inset-bottom));
