@@ -166,7 +166,7 @@ export function initChatbot({ getPlaces, faqs, navigate, openPlace }) {
       <div class="tl-chips" role="group" aria-label="Suggested questions"></div>
       <form class="tl-form" autocomplete="off">
         <label class="sr-only" for="tl-input">Ask a question</label>
-        <input id="tl-input" type="text" maxlength="200" placeholder="Ask about trips, payment, refunds" />
+        <input id="tl-input" type="text" maxlength="200" placeholder="Ask about trips or payment" />
         <button type="submit" class="tl-send">Send</button>
       </form>
     </section>`;
@@ -175,6 +175,24 @@ export function initChatbot({ getPlaces, faqs, navigate, openPlace }) {
   const fab = root.querySelector('.tl-fab'), panel = root.querySelector('.tl-panel'), log = root.querySelector('.tl-log');
   const chips = root.querySelector('.tl-chips'), form = root.querySelector('.tl-form'), input = root.querySelector('#tl-input');
   let greeted = false;
+
+  // Lift the Help button above anything fixed to the bottom (Book Now bar, compare bar) so they never overlap.
+  let liftQueued = false;
+  function updateLift() {
+    liftQueued = false;
+    const vh = window.innerHeight;
+    let lift = 0;
+    document.querySelectorAll('.compare-bar:not([hidden]), .detail-bottom-bar').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.height && r.top < vh && r.bottom > vh - 24) lift = Math.max(lift, vh - r.top);
+    });
+    root.style.setProperty('--tl-lift', Math.round(lift) + 'px');
+  }
+  const queueLift = () => { if (!liftQueued) { liftQueued = true; requestAnimationFrame(updateLift); } };
+  window.addEventListener('scroll', queueLift, { passive: true });
+  window.addEventListener('resize', queueLift);
+  new MutationObserver(queueLift).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  queueLift();
 
   chips.innerHTML = CHIPS.map(c => `<button type="button" class="tl-chip" data-act="ask" data-value="${esc(c)}">${esc(c)}</button>`).join('');
 

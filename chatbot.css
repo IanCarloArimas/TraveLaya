@@ -1,7 +1,8 @@
 #tl-chat { font-family: inherit; }
 
 .tl-fab {
-  position: fixed; right: 16px; bottom: 16px; z-index: 950;
+  position: fixed; right: 16px; bottom: calc(16px + max(var(--tl-lift, 0px), env(safe-area-inset-bottom))); z-index: 950;
+  transition: bottom .15s ease;
   display: inline-flex; align-items: center; gap: 8px;
   padding: 0 18px; min-height: 48px; border: 0; border-radius: 24px;
   background: var(--primary); color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1;
@@ -13,9 +14,9 @@
 }
 
 .tl-panel {
-  position: fixed; right: 16px; bottom: 76px; z-index: 950;
+  position: fixed; right: 16px; bottom: calc(76px + var(--tl-lift, 0px)); z-index: 950;
   width: 370px; max-width: calc(100vw - 32px);
-  height: min(560px, calc(100vh - 110px)); height: min(560px, calc(100dvh - 110px));
+  height: min(560px, calc(100vh - 110px - var(--tl-lift, 0px))); height: min(560px, calc(100dvh - 110px - var(--tl-lift, 0px)));
   display: flex; flex-direction: column; overflow: hidden;
   background: #fff; border-radius: 16px; box-shadow: 0 16px 48px rgba(19, 28, 56, .32);
 }
@@ -57,13 +58,8 @@
 .tl-send { flex: 0 0 auto; padding: 0 16px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; }
 .tl-send:hover { background: var(--primary-dark); }
 
-/* Same condition as the sticky Book Now bar in mobile-hci.css, so Help never overlaps it */
-@media (pointer: coarse), (max-width: 640px) {
-  .tl-fab { right: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); }
-  body:has(.detail-bottom-bar) .tl-fab { bottom: calc(84px + env(safe-area-inset-bottom)); }
-}
-
 @media (max-width: 640px) {
+  .tl-fab { right: 12px; }
   .tl-panel {
     left: 8px; right: 8px; width: auto; max-width: none;
     bottom: calc(8px + env(safe-area-inset-bottom));
@@ -71,4 +67,5 @@
   }
   .tl-open .tl-fab { display: none; }
 }
+@media (prefers-reduced-motion: reduce) { .tl-fab { transition: none; } }
 @media (hover: none) { .tl-fab:hover { background: var(--primary); } }

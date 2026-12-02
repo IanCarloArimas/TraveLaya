@@ -4,25 +4,33 @@ export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
+// A place's listed price is the original price; the discount % comes off it.
+export const listPrice = p => Number(p.numericPrice) || parseInt(String(p.price).replace(/[^0-9]/g, ''), 10) || 0;
+export const discountedPrice = (amount, d) => Math.round(Number(amount) * (1 - (Number(d) || 0) / 100));
+const pesoN = n => '\u20B1' + Number(n).toLocaleString('en-PH');
+const priceBlock = (amount, d, attrs = 'class="price"') => Number(d)
+  ? `<s class="price-was"><span class="sr-only">Original price </span>${pesoN(amount)}</s> <strong ${attrs}>${pesoN(discountedPrice(amount, d))}</strong>`
+  : `<strong ${attrs}>${pesoN(amount)}</strong>`;
+
 export function renderFilterableCard(place) {
   const isDayTrip = place.packageType === 'Day Trip';
-  const badgeBg = isDayTrip ? '#131c38' : '#e0415a';
+  const badgeBg = isDayTrip ? '#131c38' : '#c8334c';
   return `
-    <div class="place-card" role="button" tabindex="0" style="cursor: pointer;" data-id="${escapeHtml(place.id)}" onclick="viewPlaceDetail(this.dataset.id)">
+    <div class="place-card" style="cursor: pointer;" data-id="${escapeHtml(place.id)}" onclick="viewPlaceDetail(this.dataset.id)">
       <div class="card-image" role="img" aria-label="${escapeHtml(place.name)}" style="background-image: url('${escapeHtml(place.image)}'); position: relative;">
-        <span style="position: absolute; top: 10px; left: 10px; background: #e0415a; color:#fff; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px;">${Number(place.discount) || 0}% OFF</span>
+        <span style="position: absolute; top: 10px; left: 10px; background: #c8334c; color:#fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px;">${Number(place.discount) || 0}% OFF</span>
         <span style="position: absolute; top: 10px; right: 10px; background: ${badgeBg}; color: #fff; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px;">${escapeHtml(place.packageType)}</span>
       </div>
       <div class="card-info">
         <div class="card-title-row">
-          <h3>${escapeHtml(place.name)}</h3>
+          <h3><a class="card-title-link" href="#/detail/${escapeHtml(place.id)}" data-id="${escapeHtml(place.id)}" onclick="event.preventDefault(); event.stopPropagation(); viewPlaceDetail(this.dataset.id)">${escapeHtml(place.name)}</a></h3>
           <span class="card-duration">${escapeHtml(place.duration)}</span>
         </div>
-        <div class="stars" role="img" aria-label="${liveStarCount(place)} out of 5 stars">${liveStars(place)}</div>
+        ${starsHtml(place)}
         <span class="location">📍 ${escapeHtml(place.location)}</span>
         <div class="card-footer-row">
-          <span class="price-label">From <strong class="price">${escapeHtml(place.price)}</strong></span>
-          <button class="book-now-btn" data-id="${escapeHtml(place.id)}" onclick="event.stopPropagation(); viewPlaceDetail(this.dataset.id)">View</button>
+          <span class="price-label">From ${priceBlock(listPrice(place), place.discount)}</span>
+          <button class="book-now-btn" data-id="${escapeHtml(place.id)}" aria-label="View ${escapeHtml(place.name)}" onclick="event.stopPropagation(); viewPlaceDetail(this.dataset.id)">View</button>
         </div>
       </div>
     </div>
@@ -31,20 +39,20 @@ export function renderFilterableCard(place) {
 
 function renderCard(place) {
   return `
-    <div class="place-card" role="button" tabindex="0" style="cursor: pointer;" data-id="${escapeHtml(place.id)}" onclick="viewPlaceDetail(this.dataset.id)">
+    <div class="place-card" style="cursor: pointer;" data-id="${escapeHtml(place.id)}" onclick="viewPlaceDetail(this.dataset.id)">
       <div class="card-image" role="img" aria-label="${escapeHtml(place.name)}" style="background-image: url('${escapeHtml(place.image)}');">
         <span class="card-badge">${escapeHtml(place.badge)}</span>
       </div>
       <div class="card-info">
         <div class="card-title-row">
-          <h3>${escapeHtml(place.name)}</h3>
+          <h3><a class="card-title-link" href="#/detail/${escapeHtml(place.id)}" data-id="${escapeHtml(place.id)}" onclick="event.preventDefault(); event.stopPropagation(); viewPlaceDetail(this.dataset.id)">${escapeHtml(place.name)}</a></h3>
           <span class="card-duration">${escapeHtml(place.duration)}</span>
         </div>
-        <div class="stars" role="img" aria-label="${liveStarCount(place)} out of 5 stars">${liveStars(place)}</div>
+        ${starsHtml(place)}
         <span class="location">${escapeHtml(place.location)}</span>
         <div class="card-footer-row">
-          <span class="price-label">From <strong class="price">${escapeHtml(place.price)}</strong></span>
-          <button class="book-now-btn" data-id="${escapeHtml(place.id)}" onclick="event.stopPropagation(); viewPlaceDetail(this.dataset.id)">View</button>
+          <span class="price-label">From ${priceBlock(listPrice(place), place.discount)}</span>
+          <button class="book-now-btn" data-id="${escapeHtml(place.id)}" aria-label="View ${escapeHtml(place.name)}" onclick="event.stopPropagation(); viewPlaceDetail(this.dataset.id)">View</button>
         </div>
       </div>
     </div>
@@ -56,7 +64,7 @@ export function renderFooter() {
     <div class="footer-content">
       <div class="footer-col"><div class="logo">TraveLaya</div><p>Connecting you to comfortable, affordable travel experiences worldwide.</p></div>
       <div class="footer-col"><h4>Navigation</h4><a href="#/home">Home</a><a href="#/places">Places</a><a href="#/booking">Booking</a><a href="#/blogs">Blogs</a><a href="#/inquiry">Group &amp; custom trips</a></div>
-      <div class="footer-col"><h4>Support &amp; Legal</h4><a href="#/faq">Help Center / FAQs</a><a href="#/policies">Cancellation &amp; Refunds</a><a href="#/policies">Terms &amp; Privacy</a></div>
+      <div class="footer-col"><h4>Support &amp; Legal</h4><a href="#/faq">Help Center / FAQs</a><a href="#/policies/cancellations">Cancellation &amp; Refunds</a><a href="#/policies/terms">Terms &amp; Privacy</a></div>
       <div class="footer-col"><h4>Contact</h4><a href="mailto:support@travelaya.com">support@travelaya.com</a><a href="tel:+639931854879">0993 185 4879</a></div>
     </div>
     <div class="footer-bottom"><p>&copy; 2026 TraveLaya. All Rights Reserved.</p></div>`;
@@ -79,6 +87,9 @@ export const setRatingProvider = fn => { ratingProvider = fn; };
 // Stars follow the guest reviews. With no reviews yet, a place keeps 5 stars.
 const liveStarCount = p => { const r = ratingProvider(p.id); return r ? Math.min(5, Math.max(0, Math.round(r.avg))) : 5; };
 const liveStars = p => starText(liveStarCount(p));
+const starsHtml = p => (ratingProvider(p.id)
+  ? `<div class="stars" role="img" aria-label="${liveStarCount(p)} out of 5 stars">${liveStars(p)}</div>`
+  : '<div class="stars stars-none">No reviews yet</div>');
 
 function renderTimeline(b) {
   if (b.status === 'Cancelled') return '';
@@ -109,9 +120,9 @@ function renderPlaceReviews(place, list) {
 }
 
 export function renderCompareTable(places, ratings = {}) {
-  const lowest = Math.min(...places.map(p => Number(p.numericPrice) || Infinity));
+  const lowest = Math.min(...places.map(p => discountedPrice(p.numericPrice, p.discount) || Infinity));
   const rows = [
-    ['Price per adult', p => `<strong style="color:#c0293f;font-size:15px">₱${Number(p.numericPrice).toLocaleString()}</strong>${Number(p.numericPrice) === lowest && places.length > 1 ? ' <span style="background:#c6f6d5;color:#22543d;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px">Lowest</span>' : ''}`],
+    ['Price per adult', p => `${Number(p.discount) ? `<s class="price-was">${pesoN(p.numericPrice)}</s> ` : ''}<strong style="color:#c0293f;font-size:15px">${pesoN(discountedPrice(p.numericPrice, p.discount))}</strong>${discountedPrice(p.numericPrice, p.discount) === lowest && places.length > 1 ? ' <span style="background:#c6f6d5;color:#22543d;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px">Lowest</span>' : ''}`],
     ['Discount', p => (Number(p.discount) ? `${Number(p.discount)}% off` : 'None')],
     ['Duration', p => escapeHtml(p.duration || '')],
     ['Package type', p => escapeHtml(p.packageType || '')],
@@ -175,17 +186,17 @@ function renderAdminCharts(all) {
 
 export function renderPlaceRow(place, favs = [], compare = [], rating = null) {
   return `
-    <div class="place-row-card" role="button" tabindex="0" style="cursor: pointer;" data-id="${escapeHtml(place.id)}" onclick="viewPlaceDetail(this.dataset.id)">
+    <div class="place-row-card" style="cursor: pointer;" data-id="${escapeHtml(place.id)}" onclick="viewPlaceDetail(this.dataset.id)">
       <div class="card-thumbnail" role="img" aria-label="${escapeHtml(place.name)}" style="background-image: url('${escapeHtml(place.image)}');"></div>
       <div class="card-body">
         <div class="card-header">
-          <h3>${escapeHtml(place.name)}</h3>
-          <div class="stars" role="img" aria-label="${liveStarCount(place)} out of 5 stars">${liveStars(place)}</div><button class="fav-btn" title="Save destination" data-id="${escapeHtml(place.id)}" onclick="event.stopPropagation(); toggleFavorite(this.dataset.id)" style="background:none;border:none;font-size:20px;color:#c0293f;cursor:pointer">${favs.includes(place.id) ? '♥' : '♡'}</button>
+          <h3><a class="card-title-link" href="#/detail/${escapeHtml(place.id)}" data-id="${escapeHtml(place.id)}" onclick="event.preventDefault(); event.stopPropagation(); viewPlaceDetail(this.dataset.id)">${escapeHtml(place.name)}</a></h3>
+          ${starsHtml(place)}<button class="fav-btn" type="button" aria-pressed="${favs.includes(place.id)}" aria-label="Save ${escapeHtml(place.name)}" title="${favs.includes(place.id) ? 'Remove from saved' : 'Save destination'}" data-id="${escapeHtml(place.id)}" onclick="event.stopPropagation(); toggleFavorite(this.dataset.id)" style="background:none;border:none;font-size:20px;color:#c0293f;cursor:pointer"><span aria-hidden="true">${favs.includes(place.id) ? '♥' : '♡'}</span></button>
         </div>
         <span class="location">${escapeHtml(place.location)}</span>
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:-4px 0 8px;font-size:12px;color:#1b263b">${rating ? `<span><span aria-hidden="true" style="color:#d97706">★</span> <strong>${rating.avg.toFixed(1)}</strong> (${rating.count} review${rating.count === 1 ? '' : 's'})</span>` : ''}<label class="compare-chip" onclick="event.stopPropagation()"><input type="checkbox" ${compare.includes(place.id) ? 'checked' : ''} data-id="${escapeHtml(place.id)}" onchange="toggleCompare(this.dataset.id, this)" /> Compare</label></div>
         <p class="description">${escapeHtml(place.description)}</p>
-        <div class="card-footer-row"><span class="price-label">From <strong class="price" style="font-size:16px">${escapeHtml(place.price)}</strong> per adult</span></div>
+        <div class="card-footer-row"><span class="price-label">From ${priceBlock(listPrice(place), place.discount, 'class="price" style="font-size:16px"')} per adult</span></div>
       </div>
     </div>
   `;
@@ -195,7 +206,7 @@ function renderReviewCard(review) {
   return `
     <div class="review-card">
       <div class="review-header">
-        <img src="${review.avatar}" alt="${review.name}" class="reviewer-avatar" />
+        <img src="${escapeHtml(review.avatar)}" alt="${escapeHtml(review.name)}" class="reviewer-avatar" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
         <div>
           <h4>${review.name}</h4>
           <span class="review-trip-tag">${review.location}</span>
@@ -252,7 +263,7 @@ function renderLoginModal() {
           </div>
           
           <div style="margin-bottom: 20px;">
-            <label style="font-size: 12px; font-weight: 600; color: #4a5568; display: block; margin-bottom: 4px;">Password</label>
+            <label style="font-size: 12px; font-weight: 600; color: #4a5568; display: block; margin-bottom: 4px;">Password (at least 6 characters)</label>
             <span style="position: relative; display: block;"><input type="password" id="reg-password" autocomplete="new-password" aria-label="Password" placeholder="••••••••" required style="width: 100%; padding: 10px 62px 10px 14px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 14px; box-sizing: border-box;" /><button type="button" class="pw-toggle" aria-label="Show password" aria-pressed="false" onclick="togglePassword('reg-password', this)" style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #c0293f; font-weight: 700; font-size: 12px; cursor: pointer; padding: 6px 8px; font-family: inherit;">Show</button></span>
           </div>
           
@@ -411,6 +422,7 @@ function childInfantRows(price) {
 // border and follows the itinerary buttons). Single-package places get one box with a plain border, so it does not
 // look like a button.
 function renderStandardPackages(place) {
+  const d = Number(place.discount) || 0;
   const big = 'margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;';
   const small = 'font-size: 13px; font-weight: 600; color: #64748b;';
   const perPax = `<span style="${small}">per pax</span>`;
@@ -421,7 +433,7 @@ function renderStandardPackages(place) {
               <div class="package-pillar-card"${id ? ` id="${id}"` : ''} style="${style}">
                 <h4 class="pillar-title" style="color: #131c38; font-size: 14px; margin: 0 0 4px;">${title}</h4>
                 <p style="font-size: 11px; color: #64748b; margin: 0 0 6px;">${note}</p>
-                <p style="${big}">${pesoFmt(price)} ${perPax}</p>${childInfantRows(price)}
+                <p style="${big}">${d ? `<s class="price-was">${pesoFmt(price)}</s> ` : ''}${pesoFmt(discountedPrice(price, d))} ${perPax}</p>${d ? `<p class="price-note" style="margin:4px 0 0">${d}% off applied</p>` : ''}${childInfantRows(discountedPrice(price, d))}
               </div>`;
   if (hasChoice) {
     const price3D = Number(place.price3D2N) || base;
@@ -526,18 +538,18 @@ export const views = {
 
       <div class="filter-bar" style="display: grid; grid-template-columns: 2fr 2fr 3.5fr 2fr auto; gap: 12px; align-items: center; background: #f8fafc; padding: 14px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
         <div>
-          <label style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; display: block; margin-bottom: 4px;">Category</label>
+          <label style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; display: block; margin-bottom: 4px;" for="filter-category">Category</label>
           <select id="filter-category" aria-label="Category" onchange="applyFilters()" style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e0; background: #fff; font-size: 12px; color: #1b263b;">
-            <option value="">Type of promotion</option>
+            <option value="">All categories</option>
             <option value="Nature">Nature</option>
             <option value="Heritage">Heritage</option>
           </select>
         </div>
 
         <div>
-          <label style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; display: block; margin-bottom: 4px;">Location</label>
+          <label style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; display: block; margin-bottom: 4px;" for="filter-location">Location</label>
           <select id="filter-location" aria-label="Location" onchange="applyFilters()" style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e0; background: #fff; font-size: 12px; color: #1b263b;">
-            <option value="">Location</option>
+            <option value="">All locations</option>
             <option value="Philippines">Philippines</option>
             <option value="Benguet">Benguet</option>
             <option value="Bataan">Bataan</option>
@@ -716,7 +728,7 @@ export const views = {
   getInquiryView: (places, prefill = {}) => `
     <div class="main-container">
       <div class="page-header"><h1>Group &amp; Custom Trips</h1><p class="subtitle">Planning for a group, a private tour, or a custom itinerary? Tell us what you need and we will get back to you.</p></div>
-      <div class="reservation-box">
+      <form class="reservation-box" novalidate onsubmit="event.preventDefault(); submitInquiry()">
         <h2>Trip inquiry</h2>
         <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
           <div><label for="inq-name" style="font-size:13px;font-weight:600;color:#4a5568">Full name</label><input id="inq-name" autocomplete="name" value="${escapeHtml(prefill.name || '')}" style="${fieldStyle}" /></div>
@@ -724,7 +736,7 @@ export const views = {
         </div>
         <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
           <div><label for="inq-contact" style="font-size:13px;font-weight:600;color:#4a5568">Contact number</label>${renderPhoneField('inq-contact')}</div>
-          <div><label for="inq-destination" style="font-size:13px;font-weight:600;color:#4a5568">Destination</label><select id="inq-destination" style="${fieldStyle};background:#fff">${places.map(p => `<option>${escapeHtml(p.name)}</option>`).join('')}<option>Custom itinerary / not sure yet</option></select></div>
+          <div><label for="inq-destination" style="font-size:13px;font-weight:600;color:#4a5568">Destination</label><select id="inq-destination" style="${fieldStyle};background:#fff"><option value="" disabled selected>Choose a destination</option>${places.map(p => `<option>${escapeHtml(p.name)}</option>`).join('')}<option>Custom itinerary / not sure yet</option></select></div>
         </div>
         <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
           <div><label for="inq-date" style="font-size:13px;font-weight:600;color:#4a5568">Preferred travel date (optional)</label><input id="inq-date" type="date" style="${fieldStyle}" /></div>
@@ -735,8 +747,8 @@ export const views = {
           <div><label for="inq-budget" style="font-size:13px;font-weight:600;color:#4a5568">Budget per person in PHP (optional)</label><input id="inq-budget" type="number" min="0" style="${fieldStyle}" /></div>
         </div>
         <div class="form-group"><label for="inq-message">What would you like us to know?</label><textarea id="inq-message" rows="5" maxlength="1000" placeholder="Pickup location, preferred stops, special requests..." style="${fieldStyle}"></textarea></div>
-        <div class="action-buttons"><button type="button" class="btn btn-cancel" onclick="navigateTo('places')">Cancel</button><button type="button" class="btn btn-continue" onclick="submitInquiry()">Send inquiry</button></div>
-      </div>
+        <div class="action-buttons"><button type="button" class="btn btn-cancel" onclick="navigateTo('places')">Cancel</button><button type="submit" class="btn btn-continue">Send inquiry</button></div>
+      </form>
     </div>
     ${renderLoginModal()}
   `,
@@ -746,11 +758,11 @@ export const views = {
       <div class="page-header"><h1>Cancellation, Refunds, Terms &amp; Privacy</h1><p class="subtitle">Please read this before you book. Last updated November 2026.</p></div>
       <div class="policy-card">
 
-      <h2>Cancellations</h2>
+      <h2 id="policy-cancellations">Cancellations</h2>
       <p>You can cancel a booking yourself from <strong>My Bookings</strong> up to <strong>48 hours before your travel date</strong>. Within 48 hours of travel, cancellations and changes are closed, and the booking can no longer be cancelled online or refunded.</p>
       <p>If you have not paid yet, you can cancel for free and you will not be charged anything.</p>
 
-      <h2>Refunds</h2>
+      <h2 id="policy-refunds">Refunds</h2>
       <p>If you cancel a booking that you have already paid for (or whose payment is still being verified), we refund <strong>70% of the amount you paid</strong>. The other 30% covers reservations we have already made for your trip, such as transport, accommodation and guide fees.</p>
       <ul>
         <li>Your refund request is sent to our admin team as soon as you cancel. You can see its status in My Bookings.</li>
@@ -769,14 +781,14 @@ export const views = {
       <h2>Rates and guests</h2>
       <p>Rates are per person. Children aged 3-11 pay 50% of the adult rate, and children aged 0-2 travel free. At least one adult is required for every booking. Prices exclude items marked as not included in the package (such as meals marked "Pax account" and personal expenses) unless you add them as optional add-ons.</p>
 
-      <h2>Travel terms</h2>
+      <h2 id="policy-terms">Travel terms</h2>
       <ul>
         <li>Please arrive at your pickup point on time. We cannot wait for or refund guests who miss the departure.</li>
         <li>Itineraries can change because of weather, traffic or road conditions. We will always try to give you an equal alternative.</li>
         <li>Travelers are responsible for bringing valid identification and for their own belongings.</li>
       </ul>
 
-      <h2>Privacy</h2>
+      <h2 id="policy-privacy">Privacy</h2>
       <p>We collect your name, email address and contact number to process your bookings, and the payment reference and receipt image you send us to verify payments. We use this information only to manage your booking, contact you about your trip, and process refunds.</p>
       <ul>
         <li>We do not sell your personal information.</li>
@@ -973,10 +985,26 @@ export const views = {
     `;
   },
 
+  getNotFoundView: (message) => `
+    <div class="main-container">
+      <div class="page-header"><h1>Page not found</h1><p class="subtitle">${escapeHtml(message || 'We could not find that page.')}</p></div>
+      <div class="action-buttons" style="justify-content:flex-start">
+        <button type="button" class="btn btn-cancel" onclick="navigateTo('places')">Browse destinations</button>
+        <button type="button" class="btn btn-continue" onclick="navigateTo('home')">Go to home</button>
+      </div>
+    </div>
+    ${renderLoginModal()}
+  `,
+
   getDetailView: (selectedPlace, placeReviews = []) => {
     const bannerImages = [selectedPlace.image, ...(selectedPlace.landmarks ? selectedPlace.landmarks.map(l => l.image) : [])];
     const isBataan = selectedPlace.id === 'bataan-3d2n';
     const isBaguio = selectedPlace.id === 'baguio';
+    const dsc = Number(selectedPlace.discount) || 0;
+    const fromNum = isBataan ? Math.min(...Object.values(bataanPackagePrices)) : listPrice(selectedPlace);
+    const detailPrice = `<p class="detail-price-summary">From ${priceBlock(fromNum, dsc, '')} per ${isBataan ? 'person' : 'adult'}${dsc ? ` <span class="price-note">· ${dsc}% off</span>` : ''}</p>`;
+    const bPrice = k => (dsc ? `<s class="price-was">${pesoFmt(bataanPackagePrices[k])}</s> ` : '') + pesoFmt(discountedPrice(bataanPackagePrices[k], dsc));
+    const bNote = dsc ? `<p class="price-note" style="margin:4px 0 0">${dsc}% off applied</p>` : '';
     
     return `
       <div class="main-container wide detail-container">
@@ -992,7 +1020,8 @@ export const views = {
         <div class="detail-grid">
           <div class="detail-main-info">
             <h1>${escapeHtml(selectedPlace.name)}</h1>
-            <div class="stars" role="img" aria-label="${liveStarCount(selectedPlace)} out of 5 stars">${liveStars(selectedPlace)}</div>
+            ${starsHtml(selectedPlace)}
+            ${detailPrice}
             <span class="location-tag">📍 ${escapeHtml(selectedPlace.location)}</span>
             
             <div class="detail-description-box">
@@ -1037,9 +1066,9 @@ export const views = {
                   </div>
                 ` : isBataan ? `
                   <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                    <button onclick="switchBataanPackage('A')" id="btn-pkg-a" style="padding: 6px 12px; background: #e0415a; color:#fff; border: none; border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer;">Package A (₱${bataanPackagePrices.A.toLocaleString()})</button>
-                    <button onclick="switchBataanPackage('B')" id="btn-pkg-b" style="padding: 6px 12px; background: #e2e8f0; color: #4a5568; border: none; border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer;">Package B (₱${bataanPackagePrices.B.toLocaleString()})</button>
-                    <button onclick="switchBataanPackage('C')" id="btn-pkg-c" style="padding: 6px 12px; background: #e2e8f0; color: #4a5568; border: none; border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer;">Package C (₱${bataanPackagePrices.C.toLocaleString()})</button>
+                    <button onclick="switchBataanPackage('A')" id="btn-pkg-a" style="padding: 6px 12px; background: #e0415a; color:#fff; border: none; border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer;">Package A (${pesoFmt(discountedPrice(bataanPackagePrices.A, dsc))})</button>
+                    <button onclick="switchBataanPackage('B')" id="btn-pkg-b" style="padding: 6px 12px; background: #e2e8f0; color: #4a5568; border: none; border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer;">Package B (${pesoFmt(discountedPrice(bataanPackagePrices.B, dsc))})</button>
+                    <button onclick="switchBataanPackage('C')" id="btn-pkg-c" style="padding: 6px 12px; background: #e2e8f0; color: #4a5568; border: none; border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer;">Package C (${pesoFmt(discountedPrice(bataanPackagePrices.C, dsc))})</button>
                   </div>
                 ` : ''}
               </div>
@@ -1059,19 +1088,19 @@ export const views = {
               <div class="package-pillar-card" id="sidebar-card-a" style="background: #fff; padding: 14px; border-radius: 12px; border: 2px solid #e0415a; margin-bottom: 12px;">
                 <h4 style="color: #131c38; font-size: 14px; margin: 0 0 4px;">PACKAGE A</h4>
                 <p style="font-size: 11px; color: #64748b; margin-bottom: 6px;">Las Casas, Camaya Coast, Corregidor & Mt. Samat</p>
-                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">₱${bataanPackagePrices.A.toLocaleString()} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>${childInfantRows(bataanPackagePrices.A)}
+                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">${bPrice('A')} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>${bNote}${childInfantRows(discountedPrice(bataanPackagePrices.A, dsc))}
               </div>
 
               <div class="package-pillar-card" id="sidebar-card-b" style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0; margin-bottom: 12px;">
                 <h4 style="color: #131c38; font-size: 14px; margin: 0 0 4px;">PACKAGE B</h4>
                 <p style="font-size: 11px; color: #64748b; margin-bottom: 6px;">Mariveles Five Fingers, Laki Beach, Camaya Coast & Mt. Samat</p>
-                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">₱${bataanPackagePrices.B.toLocaleString()} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>${childInfantRows(bataanPackagePrices.B)}
+                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">${bPrice('B')} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>${bNote}${childInfantRows(discountedPrice(bataanPackagePrices.B, dsc))}
               </div>
 
               <div class="package-pillar-card" id="sidebar-card-c" style="background: #fff; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e0; margin-bottom: 12px;">
                 <h4 style="color: #131c38; font-size: 14px; margin: 0 0 4px;">PACKAGE C</h4>
                 <p style="font-size: 11px; color: #64748b; margin-bottom: 6px;">1-Night Las Casas Stay + Corregidor, Camaya Coast & Mt. Samat</p>
-                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">₱${bataanPackagePrices.C.toLocaleString()} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>${childInfantRows(bataanPackagePrices.C)}
+                <p style="margin: 0; color: #c0293f; font-size: 22px; font-weight: 800; line-height: 1.2;">${bPrice('C')} <span style="font-size: 13px; font-weight: 600; color: #64748b;">per pax</span></p>${bNote}${childInfantRows(discountedPrice(bataanPackagePrices.C, dsc))}
               </div>
               <p style="font-size: 10px; color: #718096; text-align: center; margin-top: 8px;">Rates based on min. 10 participants.</p>
             ` : renderStandardPackages(selectedPlace)}
@@ -1093,9 +1122,10 @@ export const views = {
     const hasItineraryChoice = !!(selectedPlace.itinerary2D1N && selectedPlace.itinerary3D2N);
     const price2D = parseInt(String(selectedPlace.price).replace(/[^0-9]/g, ''), 10) || 7950;
     const price3D = Number(selectedPlace.price3D2N) || price2D;
-    const basePrice = isBataan
+    const listBase = isBataan
       ? bataanPackagePrices[selectedBataanPackage]
       : (hasItineraryChoice && selectedItinerary === '3D2N' ? price3D : price2D);
+    const basePrice = discountedPrice(listBase, selectedPlace.discount);
     const discountRate = selectedPlace.discount ? selectedPlace.discount / 100 : 0;
     const subtotal = basePrice * 2;
     const promoDiscountAmount = subtotal * appliedPromoDiscount;
@@ -1106,7 +1136,7 @@ export const views = {
         <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap;">
           <div>
             <h1 style="margin-bottom: 4px;">Booking Details</h1>
-            <p class="subtitle">Location: <strong>${escapeHtml(selectedPlace.location)}</strong> | ${isBataan ? `Package: <strong id="booking-bataan-label">${selectedBataanPackage}</strong> | ` : ''}${hasItineraryChoice ? `Package: <strong id="booking-itinerary-label">${selectedItinerary === '3D2N' ? '3D 2N' : '2D 1N'}</strong> | ` : ''}Base Rate: <strong id="booking-base-rate">₱${basePrice.toLocaleString()} / Adult</strong>${discountRate > 0 ? ` <span style="color:#38a169;font-weight:600">(${Number(selectedPlace.discount) || 0}% off already applied)</span>` : ''}</p>
+            <p class="subtitle">Location: <strong>${escapeHtml(selectedPlace.location)}</strong> | ${isBataan ? `Package: <strong id="booking-bataan-label">${selectedBataanPackage}</strong> | ` : ''}${hasItineraryChoice ? `Package: <strong id="booking-itinerary-label">${selectedItinerary === '3D2N' ? '3D 2N' : '2D 1N'}</strong> | ` : ''}Base Rate: <strong id="booking-base-rate">₱${basePrice.toLocaleString()} / Adult</strong>${discountRate > 0 ? ` <span style="color:#38a169;font-weight:600">(was ₱${listBase.toLocaleString()} · ${Number(selectedPlace.discount) || 0}% off applied)</span>` : ''}</p>
           </div>
           
           <div style="min-width: 260px;">

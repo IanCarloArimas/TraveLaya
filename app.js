@@ -1,6 +1,6 @@
 import { allPlacesData, topPlaces, domesticPlaces, blogsData, heroImages, bataanPackagePrices } from './data.js';
 import * as cloud from './cloud.js';
-import { views, setRatingProvider, escapeHtml, renderPlaceRow, renderFilterableCard, renderFooter, renderItineraryColumns, renderCompareTable, faqs, holdExpired, holdInner } from './views.js';
+import { views, setRatingProvider, discountedPrice, escapeHtml, renderPlaceRow, renderFilterableCard, renderFooter, renderItineraryColumns, renderCompareTable, faqs, holdExpired, holdInner } from './views.js';
 import { initChatbot } from './chatbot.js';
 
 let selectedPlace = allPlacesData['bataan-3d2n'];
@@ -21,8 +21,8 @@ let chosenPayMethod = '';
 // Stars come from guest reviews; places with no reviews yet count as 5 stars.
 const starCount = p => { const r = ratingFor(p.id); return r ? Math.round(r.avg) : 5; };
 const placeSorters = {
-  'price-asc': (a, b) => a.numericPrice - b.numericPrice,
-  'price-desc': (a, b) => b.numericPrice - a.numericPrice,
+  'price-asc': (a, b) => discountedPrice(a.numericPrice, a.discount) - discountedPrice(b.numericPrice, b.discount),
+  'price-desc': (a, b) => discountedPrice(b.numericPrice, b.discount) - discountedPrice(a.numericPrice, a.discount),
   discount: (a, b) => (b.discount || 0) - (a.discount || 0),
   stars: (a, b) => starCount(b) - starCount(a) || (ratingFor(b.id)?.avg || 0) - (ratingFor(a.id)?.avg || 0)
 };
@@ -109,6 +109,7 @@ const FAV_KEY = 'travelaya-favorites';
 let usage = [];
 let currentUser = null;
 let currentPageKey = 'home';
+let pageRendered = false;
 let syncing = false, syncAgain = false, syncPromise = Promise.resolve();
 
 const cloudState = () => ({ accounts: sampleAccounts, blockedDates, favorites, placeEdits, deletedPlaces, inquiries, reviews, user: currentUser });
@@ -179,23 +180,44 @@ async function bootstrap() {
   try { await loadAll(); } catch (e) { console.error(e); toast('Could not reach the server. Check your connection and refresh the page.', 'warn'); }
 }
 
+function placeToasts(box) {
+  if (openDialogEl()) {
+    box.style.top = 'auto';
+    box.style.bottom = '16px';
+    return;
+  }
+  const h = document.querySelector('header.navbar');
+  const r = h ? h.getBoundingClientRect() : null;
+  box.style.bottom = 'auto';
+  box.style.top = (r && r.bottom > 0 ? Math.round(r.bottom) + 8 : 12) + 'px';
+}
+
 function toast(message, type) {
   let box = document.getElementById('toast-container');
   if (!box) {
     box = document.createElement('div');
     box.id = 'toast-container';
     box.setAttribute('aria-live', 'polite');
-    box.style.cssText = 'position:fixed;top:80px;right:20px;z-index:3000;display:flex;flex-direction:column;gap:10px;max-width:360px';
+    box.style.cssText = 'position:fixed;right:20px;z-index:3000;display:flex;flex-direction:column;gap:10px;max-width:360px';
     document.body.appendChild(box);
   }
+  placeToasts(box);
   const warn = (type || (/^(⚠️|❌|✕)|invalid|sorry|please|denied|already|blocked|at least/i.test(message) ? 'warn' : 'ok')) === 'warn';
   const t = document.createElement('div');
   t.setAttribute('role', warn ? 'alert' : 'status');
-  t.style.cssText = `background:#fff;border-left:5px solid ${warn ? '#e53e3e' : '#38a169'};padding:12px 16px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:14px;color:#1b263b;cursor:pointer;white-space:pre-line`;
-  t.textContent = message;
-  t.onclick = () => t.remove();
+  t.style.cssText = `display:flex;align-items:flex-start;gap:8px;background:#fff;border-left:5px solid ${warn ? '#e53e3e' : '#38a169'};padding:12px 8px 12px 16px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:14px;color:#1b263b`;
+  const text = document.createElement('span');
+  text.style.cssText = 'flex:1;white-space:pre-line';
+  text.textContent = message;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Dismiss notification');
+  close.textContent = '\u00d7';
+  close.style.cssText = 'background:none;border:0;font-size:22px;line-height:1;cursor:pointer;color:#475569;min-width:32px;min-height:32px;padding:0;border-radius:6px';
+  close.onclick = e => { e.stopPropagation(); t.remove(); };
+  t.append(text, close);
   box.appendChild(t);
-  setTimeout(() => t.remove(), warn ? 9000 : 5000);
+  setTimeout(() => t.remove(), warn ? 8000 : 4500);
 }
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -267,7 +289,11 @@ function enterModal(m, firstSelector) {
   m.setAttribute('tabindex', '-1');
   const h = m.querySelector('h2');
   if (h) { h.id = h.id || m.id + '-title'; m.setAttribute('aria-labelledby', h.id); m.removeAttribute('aria-label'); }
-  setTimeout(() => (m.querySelector(firstSelector || '[data-autofocus]') || focusables(m)[0] || m).focus(), 0);
+  setTimeout(() => {
+    (m.querySelector(firstSelector || '[data-autofocus]') || focusables(m)[0] || m).focus({ preventScroll: true });
+    const box = m.firstElementChild;
+    if (box) box.scrollTop = 0;
+  }, 0);
 }
 function leaveModal(id) {
   const el = lastFocus[id];
@@ -295,13 +321,14 @@ function openModal(html, maxWidth) {
   m.innerHTML = `<div style="background:#fff;border-radius:16px;padding:26px;width:100%;max-width:${maxWidth || '400px'};max-height:90vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.2)">${html}</div>`;
   m.addEventListener('mousedown', e => { if (e.target === m) closeModal(); });
   document.body.appendChild(m);
+  document.documentElement.style.overflow = 'hidden'; // keep the page behind the dialog still
   enterModal(m);
   return m;
 }
 
 function closeModal() {
   const m = document.getElementById('app-modal');
-  if (m) { m.remove(); leaveModal('app-modal'); if (m._onClose) m._onClose(); }
+  if (m) { m.remove(); document.documentElement.style.overflow = ''; leaveModal('app-modal'); if (m._onClose) m._onClose(); }
   calPlaceId = null; calMin = null; calMonth = null; calExclude = null;
 }
 
@@ -327,13 +354,50 @@ function hashFor(pageKey) {
   return (pageKey === 'detail' || pageKey === 'booking') ? `#/${pageKey}/${selectedPlace.id}` : `#/${pageKey}`;
 }
 
+const PAGE_TITLES = { home: 'Home', places: 'Places', booking: 'Booking', blogs: 'Blogs', faq: 'FAQ', policies: 'Policies', inquiry: 'Group & custom trips', myBookings: 'My Bookings', admin: 'Admin Dashboard', payment: 'Payment' };
+function setPageTitle(pageKey) {
+  let t = PAGE_TITLES[pageKey] || '';
+  if (pageKey === 'detail' && selectedPlace) t = selectedPlace.name;
+  else if (pageKey === 'booking' && selectedPlace) t = 'Book ' + selectedPlace.name;
+  else if (pageKey === 'blog' && blogsData[selectedBlogIndex]) t = blogsData[selectedBlogIndex].title;
+  document.title = t ? `${t} | TraveLaya` : 'TraveLaya';
+}
+
+// Scroll jumps are instant (the page uses smooth scrolling for anchors); each history entry remembers its own scroll position.
+function jumpTo(y) { window.scrollTo({ top: y || 0, left: 0, behavior: 'instant' }); }
+function saveScroll() {
+  try { history.replaceState({ ...(history.state || {}), y: window.scrollY }, ''); } catch (e) { /* ignore */ }
+}
+
+function showNotFound(message) {
+  const container = document.getElementById('app-content');
+  if (!container) return;
+  closeModal();
+  container.innerHTML = views.getNotFoundView(message);
+  pageRendered = true;
+  currentPageKey = 'notfound';
+  document.querySelectorAll('.nav-btn').forEach(btn => { btn.classList.remove('active'); btn.removeAttribute('aria-current'); });
+  document.title = 'Page not found | TraveLaya';
+  jumpTo(0);
+  container.setAttribute('tabindex', '-1');
+  container.focus({ preventScroll: true });
+}
+
 function routeFromHash() {
   const [page, id] = location.hash.replace(/^#\/?/, '').split('/');
   const container = document.getElementById('app-content');
-  if (!page) { if (!container || !container.innerHTML.trim()) navigateTo('home'); return; }
-  if (page === 'blog') selectedBlogIndex = Math.max(0, parseInt(id, 10) || 0);
+  const y = history.state && typeof history.state.y === 'number' ? history.state.y : 0;
+  if (!page) { if (!container || !container.innerHTML.trim()) navigateTo('home', { fromHash: true }); return; }
+  if (page !== 'detail' && !KNOWN_PAGES.includes(page)) { showNotFound('We could not find that page. The link may be mistyped or the page may have moved.'); return; }
+  if ((page === 'detail' || page === 'booking') && id && !allPlacesData[id]) { showNotFound('We could not find that trip. It may no longer be available.'); return; }
+  if (page === 'blog') {
+    const n = id === undefined ? 0 : (/^\d+$/.test(id) ? parseInt(id, 10) : -1);
+    if (!blogsData[n]) { showNotFound('We could not find that article.'); return; }
+    selectedBlogIndex = n;
+  }
   if (allPlacesData[id] && (page === 'detail' || page === 'booking')) selectedPlace = allPlacesData[id];
-  navigateTo(page === 'detail' ? 'detail' : (KNOWN_PAGES.includes(page) ? page : 'home'));
+  const anchored = page === 'policies' && ['cancellations', 'refunds', 'terms', 'privacy'].includes(id);
+  navigateTo(page, { fromHash: true, restoreY: y, anchor: anchored ? id : '', keepHash: anchored });
 }
 
 function findBooking(ref) {
@@ -421,14 +485,14 @@ function exportBookingsCsv() {
 function rerenderInPlace(pageKey) {
   const y = window.scrollY;
   navigateTo(pageKey, { fresh: true });
-  window.scrollTo(0, y);
+  jumpTo(y);
 }
 
 function adminCalNav(n) {
   adminCalMonth = new Date(adminCalMonth.getFullYear(), adminCalMonth.getMonth() + n, 1);
   const y = window.scrollY;
   navigateTo('admin', { fresh: true });
-  window.scrollTo(0, y);
+  jumpTo(y);
 }
 
 function submitInquiry() {
@@ -440,6 +504,7 @@ function submitInquiry() {
     !name ? ['inq-name', 'Enter your full name.'] : null,
     !email ? ['inq-email', 'Enter your email address.'] : !EMAIL_RE.test(email) ? ['inq-email', 'Enter a valid email, like name@example.com.'] : null,
     phoneError(phone) ? ['inq-contact', phoneError(phone)] : null,
+    !g('destination') ? ['inq-destination', 'Choose a destination.'] : null,
     !(size >= 1) ? ['inq-size', 'Enter how many people are traveling (at least 1).'] : null,
     g('date') && g('date') < getLocalDateString() ? ['inq-date', 'Choose a travel date that is today or later.'] : null,
     !g('message') ? ['inq-message', 'Tell us a little about the trip you have in mind.'] : null
@@ -465,7 +530,7 @@ function replyToInquiry(id) {
   toast(`Reply saved for ${i.id}.`);
   const y = window.scrollY;
   navigateTo('admin');
-  window.scrollTo(0, y);
+  jumpTo(y);
 }
 
 function setInquiryStatus(id, status) {
@@ -475,7 +540,7 @@ function setInquiryStatus(id, status) {
   persist();
   const y = window.scrollY;
   navigateTo('admin');
-  window.scrollTo(0, y);
+  jumpTo(y);
 }
 
 const lines = t => t.split('\n').map(s => s.trim()).filter(Boolean);
@@ -745,7 +810,7 @@ function clearCompare() {
 function showCompare() {
   if (compareIds.length < 2) { toast('Pick at least 2 destinations to compare.', 'warn'); return; }
   const ratings = Object.fromEntries(compareIds.map(id => [id, ratingFor(id)]));
-  openModal(`<h2 style="margin:0 0 14px;color:#131c38;font-size:20px">Compare destinations</h2>${renderCompareTable(compareIds.map(id => allPlacesData[id]), ratings)}<div class="action-buttons"><button type="button" class="btn btn-cancel" onclick="closeModal()">Close</button></div>`, '980px');
+  openModal(`<h2 tabindex="-1" data-autofocus style="margin:0 0 14px;color:#131c38;font-size:20px;outline:none">Compare destinations</h2>${renderCompareTable(compareIds.map(id => allPlacesData[id]), ratings)}<div class="action-buttons"><button type="button" class="btn btn-cancel" onclick="closeModal()">Close</button></div>`, '980px');
 }
 
 async function copyText(text, btn) {
@@ -888,9 +953,14 @@ async function submitPaymentProofInner() {
 }
 
 function toggleFavorite(id) {
-  favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites, id];
+  const was = favorites.includes(id);
+  favorites = was ? favorites.filter(x => x !== id) : [...favorites, id];
   persist();
   document.getElementById('sort-select')?.dispatchEvent(new Event('change'));
+  const name = allPlacesData[id] ? allPlacesData[id].name : 'Destination';
+  toast(was ? `Removed ${name} from your saved trips.` : `Saved ${name} to your saved trips.`);
+  const again = [...document.querySelectorAll('.fav-btn')].find(b => b.dataset.id === id);
+  if (again) again.focus({ preventScroll: true });
 }
 
 function setAdminSort(value) {
@@ -1206,11 +1276,12 @@ function navigateTo(pageKey, opts = {}) {
   const container = document.getElementById('app-content');
   if (!container) return;
   closeModal();
+  if (!opts.fromHash) saveScroll();
 
   if (pageKey === 'booking' && !isLoggedIn) {
     pendingPage = 'booking';
     toast('⚠️ Please log in or register an account before proceeding to booking.');
-    navigateTo('places');
+    if (!pageRendered) navigateTo('home', { fromHash: true });
     openLoginModal();
     return;
   }
@@ -1218,7 +1289,7 @@ function navigateTo(pageKey, opts = {}) {
   if (pageKey === 'myBookings' && !isLoggedIn) {
     pendingPage = 'myBookings';
     toast('⚠️ Please log in to view your bookings.');
-    navigateTo('places');
+    if (!pageRendered) navigateTo('home', { fromHash: true });
     openLoginModal();
     return;
   }
@@ -1258,10 +1329,16 @@ function navigateTo(pageKey, opts = {}) {
 
   if (!content) return;
   container.innerHTML = content;
+  pageRendered = true;
 
+  const NAV_FOR = { detail: 'places', blog: 'blogs', payment: 'myBookings' };
+  const navKey = NAV_FOR[pageKey] || pageKey;
   document.querySelectorAll('.nav-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.page === pageKey);
+    const on = btn.dataset.page === navKey;
+    btn.classList.toggle('active', on);
+    if (on) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
   });
+  setPageTitle(pageKey);
 
   if (pageKey === 'home') attachHomeListeners();
   if (pageKey === 'places') attachPlacesSearchListener();
@@ -1281,9 +1358,10 @@ function navigateTo(pageKey, opts = {}) {
       if (currentPageKey === pageKey && pageKey !== 'booking' && dataSig() !== before) rerenderInPlace(pageKey);
     }).catch(err => console.error(err));
   }
-  const wantedHash = hashFor(pageKey);
+  const wantedHash = opts.keepHash ? location.hash : hashFor(pageKey);
   if (location.hash !== wantedHash) { suppressHash = true; location.hash = wantedHash; }
-  window.scrollTo(0, 0);
+  jumpTo(opts.restoreY || 0);
+  if (opts.anchor) { const target = document.getElementById('policy-' + opts.anchor); if (target) target.scrollIntoView({ block: 'start', behavior: 'instant' }); }
   document.querySelector('.nav-links')?.classList.remove('open');
   document.querySelector('.menu-toggle')?.setAttribute('aria-expanded', 'false');
   container.setAttribute('tabindex', '-1');
@@ -1366,6 +1444,43 @@ function resetFilters() {
 }
 
 
+const normSearch = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const SEARCH_SYN = {
+  beach: ['playa', 'coast', 'shore'],
+  mountain: ['mount', 'highland', 'pine'],
+  food: ['lunch', 'dinner', 'breakfast', 'restaurant'],
+  history: ['heritage', 'historical', 'museum', 'church']
+};
+function editDistance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (cur[j] < rowMin) rowMin = cur[j];
+    }
+    if (rowMin > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function placeMatchesQuery(p, q) {
+  const terms = normSearch(q).split(' ').filter(Boolean);
+  if (!terms.length) return true;
+  const fields = [p.name, p.location, p.category, p.packageType, p.badge, p.description,
+    ...(p.landmarks || []).flatMap(l => [l.name, l.desc]), ...(p.amenities || [])];
+  const words = normSearch(fields.join(' ')).split(' ');
+  // typo tolerance only against the title-like fields, so short words do not match everything
+  const titleWords = normSearch([p.name, p.location, p.category, p.packageType].join(' ')).split(' ');
+  return terms.every(t => [t, ...(SEARCH_SYN[t] || [])].some(a => {
+    if (words.some(w => w.startsWith(a))) return true;
+    const max = a.length >= 8 ? 2 : 1;
+    return a.length >= 5 && titleWords.some(w => editDistance(w, a, max) <= max);
+  }));
+}
+
 function attachPlacesSearchListener() {
   const input = document.getElementById('search-input');
   const sort = document.getElementById('sort-select');
@@ -1374,14 +1489,14 @@ function attachPlacesSearchListener() {
   if (!input || !sort || !saved || !box) return;
 
   const render = () => {
-    const q = input.value.toLowerCase();
+    const q = input.value.trim();
     const list = Object.values(allPlacesData).filter(p =>
-      (p.name.toLowerCase().includes(q) || p.location.toLowerCase().includes(q)) && (!saved.checked || favorites.includes(p.id)));
+      placeMatchesQuery(p, q) && (!saved.checked || favorites.includes(p.id)));
     const order = placeSorters;
     if (order[sort.value]) list.sort(order[sort.value]);
     box.innerHTML = list.length
       ? list.map(p => renderPlaceRow(p, favorites, compareIds, ratingFor(p.id))).join('')
-      : `<p style="text-align:center; color:#718096; padding: 20px;">${saved.checked && !q ? 'No saved destinations yet. Tap ♡ on a destination to save it.' : `No destinations found matching "${escapeHtml(input.value)}".`}</p>`;
+      : `<p style="text-align:center; color:#718096; padding: 20px;">${saved.checked && !q ? 'No saved destinations yet. Tap ♡ on a destination to save it.' : `No destinations found matching "${escapeHtml(q)}".`}</p>`;
   };
   input.addEventListener('input', render);
   sort.addEventListener('change', render);
@@ -1464,13 +1579,13 @@ function resetDetailSlideTimer() {
 
 function basePackagePriceForUpdate() {
   if (selectedPlace.id === 'bataan-3d2n') {
-    return bataanPackagePrices[selectedBataanPackage] || bataanPackagePrices.A;
+    return discountedPrice(bataanPackagePrices[selectedBataanPackage] || bataanPackagePrices.A, selectedPlace.discount);
   }
   let basePrice = parseInt(selectedPlace.price.replace(/[^0-9]/g, ''), 10) || 2000;
   if (selectedPlace.itinerary2D1N && selectedPlace.itinerary3D2N && selectedItinerary === '3D2N') {
     basePrice = Number(selectedPlace.price3D2N) || basePrice;
   }
-  return selectedPackageType === 'full' ? basePrice * 1.25 : basePrice;
+  return discountedPrice(selectedPackageType === 'full' ? basePrice * 1.25 : basePrice, selectedPlace.discount);
 }
 
 function applyPromoCode() {
@@ -1866,7 +1981,10 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   document.addEventListener('click', e => { if (!e.target.closest('.navbar')) closeMenu(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(true); });
-  window.matchMedia('(min-width: 641px)').addEventListener('change', e => { if (e.matches) closeMenu(false); });
+  window.matchMedia('(min-width: 901px)').addEventListener('change', e => { if (e.matches) closeMenu(false); });
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  let scrollSaveTimer;
+  window.addEventListener('scroll', () => { clearTimeout(scrollSaveTimer); scrollSaveTimer = setTimeout(saveScroll, 120); }, { passive: true });
   if (!location.hash || location.hash === '#') history.replaceState(null, '', '#/home');
   window.addEventListener('hashchange', () => {
     if (suppressHash) { suppressHash = false; return; }
